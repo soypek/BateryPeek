@@ -1,0 +1,23 @@
+{
+  "nombre": "ATK A9 Plus",
+  "tipo": "mouse",
+  "vid": "0x373B",
+  "pid": "0x1216",
+  "interfaz": 2,
+  "usage_pages": ["0xFF05"],
+  "report_size": 64,
+  "timeout_ms": 1500,
+  "pedido": {
+    "report_id": "0x08",
+    "offset_datos": 2,
+    "datos": "72 02 00 01 07 01",
+    "checksum": { "tipo": "suma", "offset": 1, "desde": 2 }
+  },
+  "respuesta": {
+    "coincide": { "0": "0x08", "1": "0x72" },
+    "bateria_byte": 7,
+    "min": 0,
+    "max": 100
+  },
+  "notas": "Mismo pedido que manda ATK Hub. Si resulta que este dongle es otro dispositivo, cambiá 'nombre' y 'tipo'."
+}

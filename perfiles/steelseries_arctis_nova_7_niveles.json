@@ -1,0 +1,47 @@
+{
+  "nombre": "SteelSeries Arctis Nova 7 (niveles)",
+  "tipo": "headset",
+  "vid": "0x1038",
+  "pid": [
+    "0x2202",
+    "0x2206",
+    "0x223A",
+    "0x227A",
+    "0x22A4"
+  ],
+  "interfaz": 3,
+  "usage_pages": [
+    "0xFFC0"
+  ],
+  "report_size": 64,
+  "timeout_ms": 800,
+  "lecturas": 4,
+  "espera_total_ms": 2500,
+  "pedido": {
+    "report_id": "0x00",
+    "offset_datos": 1,
+    "datos": "B0"
+  },
+  "respuesta": {
+    "presencia_byte": 3,
+    "bateria_byte": 2,
+    "min": 0,
+    "max": 4,
+    "tabla": {
+      "0": 0,
+      "1": 25,
+      "2": 50,
+      "3": 75,
+      "4": 100
+    }
+  },
+  "carga": {
+    "byte": 3,
+    "valores": [
+      "0x01",
+      "0x02"
+    ]
+  },
+  "estado": "sin_probar",
+  "notas": "Nova 7 / 7X / WoW / Diablo IV de primera generacion: informan 5 niveles (0 a 4) que se muestran como 0, 25, 50, 75 y 100 %. Basado en HeadsetControl (Sapd)."
+}

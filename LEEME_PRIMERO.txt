@@ -1,0 +1,73 @@
+BATERYPEEK - COMO TENERLO FUNCIONANDO
+======================================
+
+SI SOLO QUERES USARLO: bajá BateryPeek-Setup.exe desde Releases del repositorio e instalalo
+(no hace falta nada de lo que sigue). Lo de abajo es para armar el programa desde el codigo.
+
+1) Descomprimi esta carpeta completa en cualquier lugar (ej. Escritorio).
+   No saques archivos de adentro: tienen que quedar juntos.
+
+2) Hace doble clic en  construir_exe.bat   (para el instalador: despues construir_instalador.bat)
+   - Si no tenes Python, intenta instalarlo solo. Si te pide cerrar la ventana,
+     cerrala y volve a abrir el .bat.
+   - Tarda unos 2 a 5 minutos la primera vez.
+   - Al terminar se abre la carpeta "dist" con  BateryPeek.exe
+
+3) Copia BateryPeek.exe donde quieras (ej. C:\Users\TuUsuario\BateryPeek\)
+   y abrilo con doble clic. La pastilla aparece sobre la barra de tareas.
+
+USO
+---
+- Clic izquierdo en la pastilla (o en el icono de la bandeja): abre el panel
+  rapido. Ahi, "Abrir app" abre la ventana principal (tambien: doble clic en el
+  icono de la bandeja, o clic derecho > Abrir app).
+- Ventana principal: Dispositivos (tarjetas con la bateria de cada uno),
+  Ajustes (tamano de la pastilla, nombres, iniciar con Windows) y Avanzado
+  (perfiles y diagnostico).
+- La pastilla vive DENTRO de la barra de tareas, pegada a la bandeja (reloj e iconos). Se ajusta sola:
+  si no hay lugar, primero quita los nombres, despues pasa al modo compacto, despues se achica y,
+  si aun asi no entra, muestra los primeros dispositivos y un "+N" (el panel muestra todos).
+  Funciona con la barra abajo, arriba, a la izquierda o a la derecha (en los costados se dibuja
+  en columna). Si la barra se oculta sola (autoocultar), la pastilla se esconde y aparece con ella.
+- Arrastrar la pastilla: la mueve a lo largo de la barra de tareas, sin pasar a la bandeja.
+- Ctrl + rueda del mouse sobre la pastilla: cambia el tamano.
+- Clic derecho en la pastilla: menu rapido.
+- Se actualiza cada 1 segundo.
+- Actualizaciones: busca versiones nuevas en GitHub al iniciar y cada 6 horas. Si hay una, avisa y se instala con
+  un clic desde el menu de la bandeja o Ajustes > Actualizaciones (se puede apagar ahi mismo).
+- Rayito en la bateria = cargando. Dispositivo atenuado = apagado (los
+  auriculares lo informan) o inactivo (el teclado no contesta cuando duerme;
+  se muestra su ultimo valor).
+- Avisos de bateria baja: notificacion de Windows al llegar a 20% y 10%
+  (se cambia en Ajustes, y hay un boton para probar el aviso).
+
+PREMIUM
+-------
+- Ajustes > Premium: pegas tu clave de licencia y se activan colores y temas, modo compacto.
+  Ocultar la pastilla con pantalla completa es gratis y viene activado.
+- Renombrar, ordenar u ocultar dispositivos y las alertas por dispositivo (pestana Personalizar) son gratis.
+- Para crear licencias: ver README.md (herramientas/crear_claves.py y generar_licencia.py).
+
+IMPORTANTE
+----------
+- Cerra ATK Hub mientras usas BateryPeek: si estan los dos, se pisan al
+  hablar con el dongle del mouse.
+- Windows puede mostrar "Windows protegio tu PC" la primera vez, porque el
+  programa no esta firmado. Es normal: "Mas informacion" > "Ejecutar de todas formas".
+  Algunos antivirus tambien lo marcan por error (falso positivo).
+- Lee: dispositivos Bluetooth que Windows conoce + por dongle 2,4 GHz:
+    * Mouse ATK A9 Plus (dongle 373B:1216)
+    * Teclado AULA F75 (receptor 3554:FA09)
+    * Auriculares MCHOSE V9 Pro 2 (dongle 3837:6011)
+  Tambien hay perfiles (sin probar) de SteelSeries Arctis 7/Pro, 9 y Nova 7, HyperX Cloud II Wireless y
+  Cloud Alpha Wireless, MCHOSE X9 / V9 Pro (otro dongle), auriculares Logitech (G533, G535, G633/G733/G933/G935,
+  G PRO / PRO X) y Redragon (mouse M910-KS / M811 Pro y teclado K719): la lista esta en README.md.
+  Estos perfiles se armaron con protocolos publicados por otros proyectos
+  y todavia no estan probados en tu equipo: si alguno no aparece o muestra un
+  numero raro, usa Avanzado > "Abrir registro de errores" y mandale a Claude lo que diga.
+- Cerra tambien M HUB / el programa de AULA mientras usas BateryPeek.
+- Si el teclado esta inactivo, el receptor no contesta: se muestra el ultimo
+  valor durante 30 minutos. Con el cable de carga puesto informa siempre 100%,
+  por eso se muestra el ultimo valor real con el rayito.
+- El mouse ATK todavia no muestra el rayito de carga (falta el dato de su protocolo).
+- Si algo falla: %APPDATA%\BateryPeek\errores.log

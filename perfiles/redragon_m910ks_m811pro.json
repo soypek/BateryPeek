@@ -1,0 +1,36 @@
+{
+  "nombre": "Redragon M910-KS / M811 Pro",
+  "tipo": "mouse",
+  "vid": "0x258A",
+  "pid": "0x002F",
+  "interfaz": 1,
+  "usage_pages": [
+    "0xFF00"
+  ],
+  "report_size": 8,
+  "timeout_ms": 1000,
+  "lecturas": 4,
+  "espera_total_ms": 2000,
+  "conservar_s": 600,
+  "pedido": {
+    "tipo": "feature",
+    "espera_ms": 90,
+    "report_id": "0x05",
+    "offset_datos": 1,
+    "datos": "90"
+  },
+  "respuesta": {
+    "lectura": "feature",
+    "coincide": {
+      "0": "0x05",
+      "1": "0x90",
+      "2": "0x11"
+    },
+    "presencia_byte": 3,
+    "bateria_byte": 3,
+    "min": 1,
+    "max": 100
+  },
+  "estado": "sin_probar",
+  "notas": "Mouses Redragon con chip Sino Wealth, receptor 258A:002F. Pedido: feature report 05 90 + ceros; la respuesta es 05 90 11 XX donde XX es el porcentaje (00 si el mouse duerme; 10 en lugar de 11 si va por cable, y entonces no hay dato). Fuentes: dominikake/redragon-m910ks (confirmado en uso real con el M910-KS) y boodaah3d/red-dragon-mac (confirmado con un M811 Pro). No informa carga. Cerrá el programa de Redragon mientras usás BateryPeek."
+}

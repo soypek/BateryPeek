@@ -1,0 +1,42 @@
+{
+  "nombre": "SteelSeries Arctis Nova 7",
+  "tipo": "headset",
+  "vid": "0x1038",
+  "pid": [
+    "0x22A1",
+    "0x227E",
+    "0x2258",
+    "0x229E",
+    "0x22AD",
+    "0x22A9",
+    "0x22A5"
+  ],
+  "interfaz": 3,
+  "usage_pages": [
+    "0xFFC0"
+  ],
+  "report_size": 64,
+  "timeout_ms": 800,
+  "lecturas": 4,
+  "espera_total_ms": 2500,
+  "pedido": {
+    "report_id": "0x00",
+    "offset_datos": 1,
+    "datos": "B0"
+  },
+  "respuesta": {
+    "presencia_byte": 3,
+    "bateria_byte": 2,
+    "min": 1,
+    "max": 100
+  },
+  "carga": {
+    "byte": 3,
+    "valores": [
+      "0x01",
+      "0x02"
+    ]
+  },
+  "estado": "sin_probar",
+  "notas": "Nova 7 / 7X v2 / 7 Gen 2 / Diablo IV con firmware nuevo (bateria en porcentaje). El byte 3 es 0 si los auriculares estan apagados, 1 o 2 si cargan. Basado en HeadsetControl (Sapd). Los modelos con niveles 0-4 estan en steelseries_arctis_nova_7_niveles.json."
+}

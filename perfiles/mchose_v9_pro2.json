@@ -1,0 +1,36 @@
+{
+  "nombre": "MCHOSE V9 Pro 2",
+  "tipo": "headset",
+  "vid": "0x3837",
+  "pid": "0x6011",
+  "interfaz": 3,
+  "usage_pages": [
+    "0xFF07"
+  ],
+  "report_size": 64,
+  "timeout_ms": 500,
+  "lecturas": 6,
+  "espera_total_ms": 2500,
+  "pedido": {
+    "report_id": "0x55",
+    "offset_datos": 1,
+    "datos": "AA 01 00 01 00 01 0B"
+  },
+  "respuesta": {
+    "coincide": {
+      "0": "0x55",
+      "1": "0xAA",
+      "7": "0x0B"
+    },
+    "presencia_byte": 8,
+    "bateria_byte": 9,
+    "mascara": "0x7F",
+    "min": 1,
+    "max": 100
+  },
+  "notas": "Dongle 3837:6011, colección FF07:0222. Consulta 'leer batería' de M HUB. El byte 8 es 0 si los auriculares están apagados; el byte 9 trae el nivel en los bits 0-6 y el bit 7 indica carga.",
+  "carga": {
+    "byte": 9,
+    "mascara": "0x80"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "nombre": "AULA F75",
+  "tipo": "keyboard",
+  "vid": "0x3554",
+  "pid": "0xFA09",
+  "interfaz": 1,
+  "usage_pages": [
+    "0xFF02"
+  ],
+  "report_size": 20,
+  "timeout_ms": 400,
+  "lecturas": 6,
+  "espera_total_ms": 2000,
+  "conservar_s": 1800,
+  "pedido": {
+    "report_id": "0x13",
+    "offset_datos": 1,
+    "datos": "4A",
+    "checksum": {
+      "tipo": "suma",
+      "offset": 19,
+      "desde": 0
+    }
+  },
+  "respuesta": {
+    "coincide": {
+      "0": "0x13",
+      "1": [
+        "0x4A",
+        "0xCA"
+      ]
+    },
+    "bateria_byte": 5,
+    "min": 1,
+    "max": 100
+  },
+  "notas": "Receptor Compx 3554:FA09 (colección FF02). Pedido 13 4A + ceros + suma; el nivel viene en el byte 5 y el byte 6 es el estado (0x01 con batería, 0x10 con el cable puesto; con cable informa siempre 100, así que se muestra el último valor real). Si el teclado está inactivo el receptor no contesta: se muestra el último valor, atenuado, durante 30 minutos.",
+  "carga": {
+    "byte": 6,
+    "valores": [
+      "0x10"
+    ]
+  },
+  "nivel_al_cargar": "ultimo"
+}

@@ -1,0 +1,29 @@
+{
+  "nombre": "SteelSeries Arctis 7 / Pro",
+  "tipo": "headset",
+  "vid": "0x1038",
+  "pid": [
+    "0x1260",
+    "0x12AD",
+    "0x1252",
+    "0x1280"
+  ],
+  "interfaz": 5,
+  "usage_pages": [
+    "0xFF43"
+  ],
+  "report_size": 8,
+  "timeout_ms": 800,
+  "pedido": {
+    "report_id": "0x06",
+    "offset_datos": 1,
+    "datos": "18"
+  },
+  "respuesta": {
+    "bateria_byte": 2,
+    "min": 1,
+    "max": 100
+  },
+  "estado": "sin_probar",
+  "notas": "Arctis 7, Arctis 7 (2019), Arctis Pro y Arctis Pro GameDAC. Pedido 06 18; el byte 2 de la respuesta es el porcentaje directo. Basado en HeadsetControl (Sapd), sin probar en equipo real aca. No informa carga."
+}

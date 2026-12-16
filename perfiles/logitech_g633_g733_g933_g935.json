@@ -1,0 +1,79 @@
+{
+  "nombre": "Logitech G633 / G733 / G933 / G935",
+  "tipo": "headset",
+  "vid": "0x046D",
+  "pid": [
+    "0x0A5C",
+    "0x0A89",
+    "0x0A5B",
+    "0x0A87",
+    "0x0AB5",
+    "0x0AFE",
+    "0x0B1F"
+  ],
+  "usage_pages": [
+    "0xFF43"
+  ],
+  "report_size": 20,
+  "timeout_ms": 1000,
+  "lecturas": 3,
+  "espera_total_ms": 2500,
+  "pedido": {
+    "report_id": "0x11",
+    "offset_datos": 1,
+    "datos": "FF 08 0A"
+  },
+  "respuesta": {
+    "ausente": {
+      "2": "0xFF"
+    },
+    "voltaje": {
+      "bytes": [
+        4,
+        5
+      ],
+      "curva": [
+        [
+          4100,
+          100
+        ],
+        [
+          3950,
+          80
+        ],
+        [
+          3850,
+          60
+        ],
+        [
+          3750,
+          40
+        ],
+        [
+          3650,
+          20
+        ],
+        [
+          3500,
+          10
+        ],
+        [
+          3300,
+          5
+        ],
+        [
+          3150,
+          0
+        ]
+      ]
+    }
+  },
+  "carga": {
+    "byte": 6,
+    "valores": [
+      "0x03"
+    ]
+  },
+  "estado": "sin_probar",
+  "notas": "G633, G635, G933, G935 y G733 (tres variantes de PID). Protocolo HID++ de los auriculares Logitech, tomado de HeadsetControl (Sapd): pedido 11 FF + comando; la respuesta trae el voltaje de la batería en los bytes 4 y 5 y el byte 6 vale 03 cargando. El porcentaje se calcula con la curva de voltaje de HeadsetControl, así que puede diferir unos puntos de G HUB. Cerrá G HUB mientras usás BateryPeek."
+}

@@ -1,0 +1,34 @@
+{
+  "nombre": "SteelSeries Arctis 9",
+  "tipo": "headset",
+  "vid": "0x1038",
+  "pid": [
+    "0x12C2",
+    "0x12C4"
+  ],
+  "interfaz": 0,
+  "report_size": 12,
+  "timeout_ms": 800,
+  "pedido": {
+    "report_id": "0x00",
+    "offset_datos": 1,
+    "datos": "20"
+  },
+  "respuesta": {
+    "bateria_byte": 3,
+    "min": 100,
+    "max": 154,
+    "escala": {
+      "min": 100,
+      "max": 154
+    }
+  },
+  "carga": {
+    "byte": 4,
+    "valores": [
+      "0x01"
+    ]
+  },
+  "estado": "sin_probar",
+  "notas": "Pedido 00 20. El byte 3 trae la bateria entre 0x64 y 0x9A (se pasa a 0-100); el byte 4 vale 1 si esta cargando. Basado en HeadsetControl (Sapd); el PID 0x12C4 (revision posterior) figura como reportado, no verificado."
+}

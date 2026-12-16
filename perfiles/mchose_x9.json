@@ -1,0 +1,31 @@
+{
+  "nombre": "MCHOSE X9",
+  "tipo": "headset",
+  "vid": "0x3837",
+  "pid": "0x6045",
+  "interfaz": 0,
+  "usage_pages": [
+    "0xFF90"
+  ],
+  "report_size": 64,
+  "timeout_ms": 500,
+  "lecturas": 6,
+  "espera_total_ms": 2500,
+  "pedido": {
+    "report_id": "0x55",
+    "offset_datos": 1,
+    "datos": "65 01"
+  },
+  "respuesta": {
+    "coincide": {
+      "0": "0x55",
+      "1": "0x65",
+      "3": "0x02"
+    },
+    "bateria_byte": 2,
+    "min": 0,
+    "max": 100
+  },
+  "estado": "sin_probar",
+  "notas": "Mismo protocolo M HUB que el V9 Pro de otro dongle: pedido 55 65 01, respuesta 55 65 <porcentaje> 02. Basado en HeadsetControl (Sapd). No informa carga."
+}

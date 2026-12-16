@@ -1,0 +1,35 @@
+{
+  "nombre": "HyperX Cloud II Wireless",
+  "tipo": "headset",
+  "vid": "0x03F0",
+  "pid": [
+    "0x0696",
+    "0x018B"
+  ],
+  "interfaz": 0,
+  "usage_pages": [
+    "0xFF90"
+  ],
+  "report_size": 52,
+  "timeout_ms": 1000,
+  "lecturas": 4,
+  "espera_total_ms": 3000,
+  "pedido": {
+    "report_id": "0x06",
+    "offset_datos": 1,
+    "datos": "FF BB 02 00 00"
+  },
+  "respuesta": {
+    "coincide": {
+      "0": "0x06",
+      "1": "0xFF",
+      "2": "0xBB",
+      "3": "0x02"
+    },
+    "bateria_byte": 7,
+    "min": 0,
+    "max": 100
+  },
+  "estado": "sin_probar",
+  "notas": "Pedido 06 FF BB 02; la respuesta trae el porcentaje en el byte 7. Basado en HeadsetControl (Sapd). No lee la carga (necesita un segundo pedido que los perfiles todavia no soportan)."
+}

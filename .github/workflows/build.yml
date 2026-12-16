@@ -1,0 +1,65 @@
+name: Build BateryPeek
+
+# Al crear una etiqueta tipo v1.4.0 arma el .exe y el instalador en Windows y sube solo el instalador (BateryPeek-Setup.exe) a Releases.
+# La etiqueta tiene que coincidir con VERSION de baterypeek.py (v1.4.0 <-> "1.4.0").
+# Tambien se puede correr a mano (Actions > Run workflow): deja los archivos como "artifacts" para probar.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (python herramientas/version.py).Trim()
+          "version=$v" >> $env:GITHUB_OUTPUT
+          if ($env:GITHUB_REF -like 'refs/tags/*' -and $env:GITHUB_REF_NAME -ne "v$v") {
+            Write-Error "La etiqueta $env:GITHUB_REF_NAME no coincide con VERSION $v de baterypeek.py"
+            exit 1
+          }
+
+      - name: Dependencias
+        run: python -m pip install pyinstaller PyQt6 hidapi
+
+      - name: Armar el .exe
+        run: python -m PyInstaller --noconsole --onefile --clean --name BateryPeek --icon BateryPeek.ico --hidden-import hid --add-data "perfiles;perfiles" baterypeek.py
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          # windows-latest ya trae Inno Setup 6: se instala solo si falta (no se fija version, choco falla si ya hay una mas nueva).
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path $iscc)) { throw "No encuentro Inno Setup 6 en $iscc" }
+          "Inno Setup: $((Get-Item $iscc).VersionInfo.ProductVersion)"
+
+      - name: Armar el instalador
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" instalador\BateryPeek.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Guardar para probar (artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BateryPeek-${{ steps.ver.outputs.version }}
+          path: dist/BateryPeek-Setup.exe
+
+      - name: Subir a Releases
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/BateryPeek-Setup.exe

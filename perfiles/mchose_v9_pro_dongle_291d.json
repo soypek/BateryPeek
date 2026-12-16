@@ -1,0 +1,31 @@
+{
+  "nombre": "MCHOSE V9 Pro (dongle 291D)",
+  "tipo": "headset",
+  "vid": "0x291D",
+  "pid": "0x385D",
+  "interfaz": 0,
+  "usage_pages": [
+    "0xFF90"
+  ],
+  "report_size": 64,
+  "timeout_ms": 500,
+  "lecturas": 6,
+  "espera_total_ms": 2500,
+  "pedido": {
+    "report_id": "0x55",
+    "offset_datos": 1,
+    "datos": "65 01"
+  },
+  "respuesta": {
+    "coincide": {
+      "0": "0x55",
+      "1": "0x65",
+      "3": "0x02"
+    },
+    "bateria_byte": 2,
+    "min": 0,
+    "max": 100
+  },
+  "estado": "sin_probar",
+  "notas": "Otra version del dongle del V9 Pro (el tuyo es 3837:6011, ya incluido aparte). Su autor lo comprobo en un equipo real: pedido 55 65 01 respondido con 55 65 32 02 = 50 %. Basado en HeadsetControl (Sapd)."
+}

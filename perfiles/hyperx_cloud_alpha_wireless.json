@@ -1,0 +1,27 @@
+{
+  "nombre": "HyperX Cloud Alpha Wireless",
+  "tipo": "headset",
+  "vid": "0x03F0",
+  "pid": "0x098D",
+  "report_size": 31,
+  "timeout_ms": 1000,
+  "lecturas": 3,
+  "espera_total_ms": 2500,
+  "pedido": {
+    "report_id": "0x21",
+    "offset_datos": 1,
+    "datos": "BB 0B"
+  },
+  "respuesta": {
+    "coincide": {
+      "0": "0x21",
+      "1": "0xBB",
+      "2": "0x0B"
+    },
+    "bateria_byte": 3,
+    "min": 1,
+    "max": 100
+  },
+  "estado": "sin_probar",
+  "notas": "Pedido 21 BB 0B; el porcentaje viene en el byte 3. Basado en HeadsetControl (Sapd), que antes consulta si hay conexion y si carga: aca se omite (no soporta varios pedidos). No se conoce la interfaz exacta: se prueban todas las del dongle."
+}

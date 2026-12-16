@@ -1,0 +1,82 @@
+PERFILES DE DISPOSITIVOS 2,4 GHZ
+================================
+
+Cada dispositivo es un archivo .json en esta carpeta. El programa los carga al
+iniciar (menu: "Recargar perfiles" para volver a cargarlos sin reiniciar).
+
+Se leen de dos lugares:
+  1) la carpeta "perfiles" que viene con el programa (los de fabrica)
+  2) %APPDATA%\BateryPeek\perfiles  (menu: "Abrir carpeta de perfiles")
+Si dos archivos tienen el mismo nombre, gana el de la carpeta 2.
+Para desactivar uno de fabrica: crea en la carpeta 2 un archivo con el mismo
+nombre que contenga solo:  { "activo": false }
+
+Los errores de un perfil se anotan en %APPDATA%\BateryPeek\errores.log
+
+CAMPOS
+------
+nombre        Texto que se muestra (ej. "ATK A9 Plus").
+tipo          keyboard, mouse, headset u other.
+vid, pid      Identificador USB del dongle, en hexadecimal (ej. "0x373B"). 'pid' puede ser una
+              lista si varios modelos hablan igual: "pid": ["0x1260", "0x12AD"].
+interfaz      (opcional) Numero de interfaz HID donde se habla.
+usage_pages   (opcional) Lista de usage_page aceptadas (ej. ["0xFF05"]).
+report_size   Largo del paquete en bytes (normalmente 64).
+timeout_ms    Cuanto esperar cada lectura (normalmente 1500).
+lecturas      (opcional) Cuantas lecturas hacer como maximo hasta encontrar la
+              respuesta correcta; sirve cuando el dongle manda otros paquetes
+              antes (por defecto 1).
+espera_total_ms (opcional) Tiempo maximo total para esas lecturas.
+conservar_s   (opcional) Si una lectura falla, cuantos segundos se sigue
+              mostrando el ultimo valor (por defecto 10).
+
+pedido        Lo que se le envia al dispositivo:
+  report_id     Primer byte del paquete.
+  offset_datos  Posicion donde empiezan los datos (normalmente 2).
+  tipo          (opcional) "output" (por defecto: se escribe un paquete) o "feature" (se manda como
+                feature report, SET_FEATURE).
+  espera_ms     (opcional) Cuanto esperar despues de mandar el pedido y antes de leer (ej. 90).
+  datos         Bytes en hexadecimal separados por espacios.
+  checksum      (opcional) { "tipo": "suma", "offset": N, "desde": M }:
+                guarda en la posicion N la suma de los bytes desde la M.
+                Con "tipo": "suma16" la suma es de 16 bits y se guarda en N y N+1 (el byte bajo primero).
+
+respuesta     Como se interpreta lo que contesta:
+  coincide      (opcional) Bytes que la respuesta debe tener, por posicion.
+                Un valor puede ser una lista de opciones: "1": ["0x4A", "0xCA"].
+  presencia_byte (opcional) Posicion de un byte que vale 0 cuando el
+                dispositivo esta apagado o dormido (en ese caso no se muestra).
+  bateria_byte  Posicion del byte con el porcentaje (no hace falta si se usa "voltaje").
+  lectura       (opcional) "input" (por defecto: se lee un paquete) o "feature" (se pide con GET_FEATURE,
+                usando el report_id del pedido).
+  ausente       (opcional) Bytes que, si TODOS coinciden, indican que el dispositivo esta apagado o fuera de
+                alcance (ej. { "2": "0xFF" }). Se escribe igual que "coincide".
+  voltaje       (opcional) Para equipos que informan el voltaje de la bateria en lugar del porcentaje:
+                { "bytes": [4, 5], "curva": [[4200, 100], [3850, 50], [3330, 0]] }
+                "bytes" son las dos posiciones del voltaje en mV (el alto primero; con "orden": "chico", al reves).
+                "curva" son pares [mV, %] de mayor a menor; entre puntos se interpola en linea recta. Un voltaje
+                por debajo del ultimo punto se toma como apagado, y uno mayor que "max_mv" (5000 por defecto)
+                como un paquete que no es de bateria.
+  mascara       (opcional) Se aplica al byte de bateria (ej. "0x7F" ignora el
+                bit alto, que a veces indica "cargando").
+  min, max      Rango valido del valor crudo (por defecto 0 a 100).
+  escala        (opcional) { "min": 100, "max": 154 }: si el equipo informa en otra escala, el valor
+                crudo se convierte a 0-100 (ej. el Arctis 9 manda 0x64 a 0x9A).
+  tabla         (opcional) { "0": 0, "1": 25, "2": 50 ... }: para equipos que informan niveles
+                sueltos (ej. 0 a 4); cada valor crudo se cambia por un porcentaje.
+
+carga         (opcional) Como saber si esta cargando:
+                { "byte": 6, "valores": ["0x10"] }   -> cargando si el byte vale alguno de esos valores
+                { "byte": 9, "mascara": "0x80" }     -> cargando si ese bit esta prendido
+nivel_al_cargar  (opcional) "ultimo": si el dispositivo informa un valor fijo
+              mientras carga (ej. siempre 100), se muestra el ultimo valor real.
+
+estado        (opcional, informativo) "sin_probar" si el perfil se armo con protocolos publicados
+              por otros proyectos y nadie lo comprobo todavia en un equipo real.
+notas         (opcional) Texto libre: de donde sale el protocolo, limitaciones.
+
+Si el dispositivo contesta pero no como dice el perfil, el ultimo paquete
+recibido queda anotado en errores.log: sirve para corregir el perfil.
+
+Los perfiles se arman capturando con Wireshark + USBPcap lo que el programa
+oficial del dispositivo manda y recibe cuando muestra la bateria.

@@ -1,0 +1,37 @@
+{
+  "nombre": "Redragon K719",
+  "tipo": "keyboard",
+  "vid": "0x320F",
+  "pid": "0x511C",
+  "interfaz": 1,
+  "usage_pages": [
+    "0xFF1C"
+  ],
+  "report_size": 64,
+  "timeout_ms": 1000,
+  "lecturas": 4,
+  "espera_total_ms": 2500,
+  "conservar_s": 1800,
+  "pedido": {
+    "report_id": "0x04",
+    "offset_datos": 3,
+    "datos": "1A 01",
+    "checksum": {
+      "tipo": "suma16",
+      "offset": 1,
+      "desde": 3
+    }
+  },
+  "respuesta": {
+    "coincide": {
+      "0": "0x04",
+      "3": "0x1A",
+      "7": "0x00"
+    },
+    "bateria_byte": 8,
+    "min": 1,
+    "max": 100
+  },
+  "estado": "sin_probar",
+  "notas": "Teclado Redragon K719WG-RGB-PRO por su receptor 2,4 GHz (320F:511C). Paquete de 64 bytes: [04][suma de 16 bits de los bytes 3 a 63, el byte bajo primero][comando 1A][largo 01]...; la respuesta trae el porcentaje en el byte 8 (igual al que muestra la pantalla del teclado). Fuente: Kappowicz/device-batteries, sacado del programa oficial para Windows. No informa carga. No le mandes otros comandos: algunos de ese protocolo escriben en el teclado."
+}
