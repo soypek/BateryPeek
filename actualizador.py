@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = "pedro4cuises-sudo/BateryPeek"
+REPO = "soypek/BateryPeek"
 ASSET = "BateryPeek-Setup.exe"
 USER_AGENT = "BateryPeek-updater"
 MAX_NOTES = 600
