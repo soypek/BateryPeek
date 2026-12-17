@@ -1,5 +1,5 @@
-"""
-BateryPeek: pastilla de batería para la barra de tareas de Windows.
+﻿"""
+BateryPeek: pastilla de baterÃ­a para la barra de tareas de Windows.
 
 Uso:
     pip install PyQt6 hidapi
@@ -7,17 +7,17 @@ Uso:
     python baterypeek.py --demo   # muestra valores de ejemplo
 
 La pastilla se coloca sobre la barra de tareas y se arrastra a izquierda/derecha
-sin salirse de ella. Recuerda la posición y el tamaño.
+sin salirse de ella. Recuerda la posiciÃ³n y el tamaÃ±o.
 Dispositivos 2,4 GHz: un archivo .json por dispositivo en la carpeta "perfiles" (ver perfiles/LEEME.txt).
-Clic izquierdo (o clic en el ícono de la bandeja): abre un panel rápido; desde ahí, "Abrir app" abre la ventana principal
-(Dispositivos / Ajustes / Avanzado). Doble clic en la bandeja también la abre.
-Clic derecho: menú (Tamaño, Mostrar nombres, Iniciar con Windows, etc.).
-Ctrl + rueda del mouse: cambia el tamaño.
+Clic izquierdo (o clic en el Ã­cono de la bandeja): abre un panel rÃ¡pido; desde ahÃ­, "Abrir app" abre la ventana principal
+(Dispositivos / Ajustes / Avanzado). Doble clic en la bandeja tambiÃ©n la abre.
+Clic derecho: menÃº (TamaÃ±o, Mostrar nombres, Iniciar con Windows, etc.).
+Ctrl + rueda del mouse: cambia el tamaÃ±o.
 
 Se actualiza cada 1 segundo (el Bluetooth se consulta cada pocos segundos porque
 Windows tarda en responder y su valor cambia despacio).
 
-Importante: cerrá ATK Hub mientras usás esto, para que no se pisen al hablar con el dongle.
+Importante: cerrÃ¡ ATK Hub mientras usÃ¡s esto, para que no se pisen al hablar con el dongle.
 """
 import json
 import os
@@ -54,7 +54,7 @@ APP_DIR = Path(os.environ.get("APPDATA", str(Path.home()))) / APP_NAME
 
 
 def _migrate_legacy():
-    """Si venís de la versión BateriaPill, copia tus ajustes, historial y perfiles a la carpeta nueva
+    """Si venÃ­s de la versiÃ³n BateriaPill, copia tus ajustes, historial y perfiles a la carpeta nueva
     y pasa el inicio con Windows a BateryPeek. No borra nada de la carpeta vieja."""
     try:
         import shutil
@@ -85,7 +85,7 @@ _migrate_legacy()
 # ---------------------------------------------------------------- idioma
 
 def _lang_pref():
-    """Lo que eligió la persona en Ajustes: 'auto' (idioma de Windows), 'es' o 'en'."""
+    """Lo que eligiÃ³ la persona en Ajustes: 'auto' (idioma de Windows), 'es' o 'en'."""
     try:
         p = APP_DIR / "config.json"
         v = json.loads(p.read_text(encoding="utf-8")).get("lang", "auto")
@@ -105,11 +105,11 @@ def resolve_lang(pref):
 
 LANG = resolve_lang(_lang_pref())   # se fija al abrir la app; un cambio de idioma se aplica al reabrirla
 
-# Los textos están escritos en español; en inglés se buscan acá. Un texto que no esté queda en español.
+# Los textos estÃ¡n escritos en espaÃ±ol; en inglÃ©s se buscan acÃ¡. Un texto que no estÃ© queda en espaÃ±ol.
 EN = {
-    'Batería': 'Battery',
-    '⚡ Cargando': '⚡ Charging',
-    'Inactivo · último valor': 'Inactive · last value',
+    'BaterÃ­a': 'Battery',
+    'âš¡ Cargando': 'âš¡ Charging',
+    'Inactivo Â· Ãºltimo valor': 'Inactive Â· last value',
     'Inactivo': 'Inactive',
     'Apagado': 'Off',
     'Teclado': 'Keyboard',
@@ -121,13 +121,13 @@ EN = {
     'Grande (120%)': 'Large (120%)',
     'Muy grande (140%)': 'Very large (140%)',
     'Sin dispositivos': 'No devices',
-    'Batería de dispositivos': 'Device battery',
-    'Abrir app  ›': 'Open app  ›',
+    'BaterÃ­a de dispositivos': 'Device battery',
+    'Abrir app  â€º': 'Open app  â€º',
     'Abrir app': 'Open app',
-    'Batería muy baja': 'Battery very low',
-    'Batería baja': 'Battery low',
-    'No se encontró ningún dispositivo.\nEncendelo, o revisá la pestaña Ayuda.': 'No device found.\nTurn it on, or check the Help tab.',
-    'Todavía no hay datos en este período.\nDejá la app abierta y el gráfico se va armando solo.': 'No data for this period yet.\nLeave the app open and the chart will build itself.',
+    'BaterÃ­a muy baja': 'Battery very low',
+    'BaterÃ­a baja': 'Battery low',
+    'No se encontrÃ³ ningÃºn dispositivo.\nEncendelo, o revisÃ¡ la pestaÃ±a Ayuda.': 'No device found.\nTurn it on, or check the Help tab.',
+    'TodavÃ­a no hay datos en este perÃ­odo.\nDejÃ¡ la app abierta y el grÃ¡fico se va armando solo.': 'No data for this period yet.\nLeave the app open and the chart will build itself.',
     'Falta hidapi (pip install hidapi).': 'hidapi is missing (pip install hidapi).',
     'No se encontraron dispositivos con parte de fabricante.': 'No devices with a vendor-specific interface were found.',
     'Dispositivos': 'Devices',
@@ -136,70 +136,70 @@ EN = {
     'Ajustes': 'Settings',
     'Avanzado': 'Advanced',
     'Ayuda': 'Help',
-    'Esperando datos…': 'Waiting for data…',
+    'Esperando datosâ€¦': 'Waiting for dataâ€¦',
     'Actualizar': 'Refresh',
     'Dispositivo': 'Device',
-    'Período': 'Period',
-    'Últimas 24 horas': 'Last 24 hours',
-    'Últimos 3 días': 'Last 3 days',
-    'Últimos 7 días': 'Last 7 days',
+    'PerÃ­odo': 'Period',
+    'Ãšltimas 24 horas': 'Last 24 hours',
+    'Ãšltimos 3 dÃ­as': 'Last 3 days',
+    'Ãšltimos 7 dÃ­as': 'Last 7 days',
     'Tiempo restante estimado': 'Estimated time left',
-    'El historial se guarda en esta PC (últimos 14 días). En verde: mientras cargaba.': 'History is stored on this PC (last 14 days). Green: while charging.',
+    'El historial se guarda en esta PC (Ãºltimos 14 dÃ­as). En verde: mientras cargaba.': 'History is stored on this PC (last 14 days). Green: while charging.',
     'Borrar historial': 'Clear history',
-    'Cambiá el nombre, el orden y los avisos de cada dispositivo. Los cambios se aplican al instante.': 'Change the name, order and alerts of each device. Changes apply instantly.',
+    'CambiÃ¡ el nombre, el orden y los avisos de cada dispositivo. Los cambios se aplican al instante.': 'Change the name, order and alerts of each device. Changes apply instantly.',
     'Mis dispositivos': 'My devices',
     'En "Aviso" y "Urgente", "Global" usa los valores de Ajustes. Un dispositivo oculto no se muestra y tampoco manda avisos.': 'For "Alert" and "Urgent", "Global" uses the values from Settings. A hidden device is not shown and sends no alerts.',
-    'Todavía no se detectó ningún dispositivo.': 'No device detected yet.',
+    'TodavÃ­a no se detectÃ³ ningÃºn dispositivo.': 'No device detected yet.',
     'Nombre': 'Name',
     'Mostrar': 'Show',
     'Aviso': 'Alert',
     'Urgente': 'Urgent',
     'Global': 'Global',
-    'Todavía no hay dispositivos.': 'No devices yet.',
-    'El tiempo restante se calcula cuando el dispositivo está usándose a batería.': 'Time left is calculated while the device is running on battery.',
-    'El dispositivo está apagado o inactivo.': 'The device is off or inactive.',
-    'Calculado con cómo bajó la batería en esta última descarga. Es aproximado: cambia según el uso.': 'Calculated from how the battery dropped during this discharge. It is approximate: it changes with use.',
-    'Calculando…': 'Calculating…',
-    'Hace falta que la batería baje un par de puntos con la app abierta (unos 15 minutos de uso como mínimo).': 'The battery needs to drop a couple of points with the app open (about 15 minutes of use at least).',
-    '¿Borrar todo el historial de batería de todos los dispositivos?': 'Delete the entire battery history of all devices?',
+    'TodavÃ­a no hay dispositivos.': 'No devices yet.',
+    'El tiempo restante se calcula cuando el dispositivo estÃ¡ usÃ¡ndose a baterÃ­a.': 'Time left is calculated while the device is running on battery.',
+    'El dispositivo estÃ¡ apagado o inactivo.': 'The device is off or inactive.',
+    'Calculado con cÃ³mo bajÃ³ la baterÃ­a en esta Ãºltima descarga. Es aproximado: cambia segÃºn el uso.': 'Calculated from how the battery dropped during this discharge. It is approximate: it changes with use.',
+    'Calculandoâ€¦': 'Calculatingâ€¦',
+    'Hace falta que la baterÃ­a baje un par de puntos con la app abierta (unos 15 minutos de uso como mÃ­nimo).': 'The battery needs to drop a couple of points with the app open (about 15 minutes of use at least).',
+    'Â¿Borrar todo el historial de baterÃ­a de todos los dispositivos?': 'Delete the entire battery history of all devices?',
     'Borrar': 'Delete',
     'Cancelar': 'Cancel',
     'Pastilla en la barra de tareas': 'Taskbar pill',
-    'Tamaño': 'Size',
-    'Mostrar nombres (Mouse, Teclado, Auriculares…)': 'Show names (Mouse, Keyboard, Headset…)',
+    'TamaÃ±o': 'Size',
+    'Mostrar nombres (Mouse, Teclado, Auricularesâ€¦)': 'Show names (Mouse, Keyboard, Headsetâ€¦)',
     'Iniciar con Windows': 'Start with Windows',
-    'Volver a la posición inicial': 'Reset position',
+    'Volver a la posiciÃ³n inicial': 'Reset position',
     'Idioma / Language': 'Idioma / Language',
-    'Automático (idioma de Windows)': 'Automatic (Windows language)',
-    'Alertas de batería baja': 'Low battery alerts',
-    'Avisarme con una notificación cuando la batería esté baja': 'Notify me when the battery is low',
+    'AutomÃ¡tico (idioma de Windows)': 'Automatic (Windows language)',
+    'Alertas de baterÃ­a baja': 'Low battery alerts',
+    'Avisarme con una notificaciÃ³n cuando la baterÃ­a estÃ© baja': 'Notify me when the battery is low',
     'Aviso a partir de': 'Alert at',
     'Aviso urgente a partir de': 'Urgent alert at',
     'Probar aviso': 'Test alert',
-    'Así se ve un aviso de batería baja.': 'This is what a low battery alert looks like.',
+    'AsÃ­ se ve un aviso de baterÃ­a baja.': 'This is what a low battery alert looks like.',
     'Colores y temas': 'Colors and themes',
-    'PREMIUM · ACTIVO': 'PREMIUM · ACTIVE',
+    'PREMIUM Â· ACTIVO': 'PREMIUM Â· ACTIVE',
     'Licencia activa': 'License active',
     'vence el {d}': 'expires on {d}',
-    'Tu licencia venció. Pegá una clave nueva para seguir usando Premium.': 'Your license has expired. Paste a new key to keep using Premium.',
-    'Colores y temas y modo compacto. Pegá tu clave de licencia para activarlo.': 'Colors and themes and compact mode. Paste your license key to activate it.',
-    'Pegá acá tu clave de licencia': 'Paste your license key here',
+    'Tu licencia venciÃ³. PegÃ¡ una clave nueva para seguir usando Premium.': 'Your license has expired. Paste a new key to keep using Premium.',
+    'Colores y temas y modo compacto. PegÃ¡ tu clave de licencia para activarlo.': 'Colors and themes and compact mode. Paste your license key to activate it.',
+    'PegÃ¡ acÃ¡ tu clave de licencia': 'Paste your license key here',
     'Quitar licencia': 'Remove license',
-    '¡Premium activado! Gracias.': 'Premium activated! Thank you.',
-    'Esta versión todavía no tiene licencias configuradas.': 'This build has no licenses configured yet.',
-    'La clave no es válida. Copiala completa, tal cual te la mandaron.': 'The key is not valid. Copy it in full, exactly as you received it.',
-    'La clave no es válida.': 'The key is not valid.',
-    'La clave venció.': 'The key has expired.',
-    'Elegí el color de la pastilla y del panel.': 'Choose the color of the pill and the panel.',
-    'Otro color…': 'Other color…',
+    'Â¡Premium activado! Gracias.': 'Premium activated! Thank you.',
+    'Esta versiÃ³n todavÃ­a no tiene licencias configuradas.': 'This build has no licenses configured yet.',
+    'La clave no es vÃ¡lida. Copiala completa, tal cual te la mandaron.': 'The key is not valid. Copy it in full, exactly as you received it.',
+    'La clave no es vÃ¡lida.': 'The key is not valid.',
+    'La clave venciÃ³.': 'The key has expired.',
+    'ElegÃ­ el color de la pastilla y del panel.': 'Choose the color of the pill and the panel.',
+    'Otro colorâ€¦': 'Other colorâ€¦',
     'Color de la pastilla': 'Pill color',
     'Modo de pastilla': 'Pill mode',
-    'Modo compacto: solo íconos y porcentaje': 'Compact mode: icons and percentage only',
+    'Modo compacto: solo Ã­conos y porcentaje': 'Compact mode: icons and percentage only',
     'Ocultar la pastilla cuando hay un juego o video a pantalla completa': 'Hide the pill when a game or video is full screen',
     'Requiere Premium': 'Requires Premium',
-    'Cian (clásico)': 'Cyan (classic)',
+    'Cian (clÃ¡sico)': 'Cyan (classic)',
     'Verde': 'Green',
-    'Ámbar': 'Amber',
+    'Ãmbar': 'Amber',
     'Rojo': 'Red',
     'Violeta': 'Purple',
     'Rosa': 'Pink',
@@ -209,52 +209,52 @@ EN = {
     'Abrir carpeta de perfiles': 'Open profiles folder',
     'Recargar perfiles': 'Reload profiles',
     'Mi dispositivo no aparece': 'My device is not showing',
-    'Se copió el informe. Pegalo con Ctrl+V en la página que se abrió, escribí el modelo y envialo.': 'Report copied. Paste it with Ctrl+V in the page that opened, add the model and submit it.',
-    'Diagnóstico': 'Diagnostics',
-    'Si un dispositivo no aparece o muestra un valor raro, copiá estos datos y mandáselos a quien te ayuda a agregarlo.': 'If a device does not show up or shows a strange value, copy this data and send it to whoever is helping you add it.',
+    'Se copiÃ³ el informe. Pegalo con Ctrl+V en la pÃ¡gina que se abriÃ³, escribÃ­ el modelo y envialo.': 'Report copied. Paste it with Ctrl+V in the page that opened, add the model and submit it.',
+    'DiagnÃ³stico': 'Diagnostics',
+    'Si un dispositivo no aparece o muestra un valor raro, copiÃ¡ estos datos y mandÃ¡selos a quien te ayuda a agregarlo.': 'If a device does not show up or shows a strange value, copy this data and send it to whoever is helping you add it.',
     'Copiar lista de dispositivos USB': 'Copy USB device list',
     'Abrir registro de errores': 'Open error log',
     'No hay errores registrados.': 'No errors logged.',
-    'Abrir panel rápido': 'Open quick panel',
+    'Abrir panel rÃ¡pido': 'Open quick panel',
     'Actualizar ahora': 'Refresh now',
     'Mostrar nombres (Mouse, Teclado...)': 'Show names (Mouse, Keyboard...)',
     'Salir': 'Quit',
     'ninguno': 'none',
-    'Versión {v}': 'Version {v}',
+    'VersiÃ³n {v}': 'Version {v}',
     'Perfiles cargados: {names}': 'Loaded profiles: {names}',
-    'Copiado al portapapeles ({n} líneas). Pegalo donde lo necesites.': 'Copied to the clipboard ({n} lines). Paste it wherever you need it.',
+    'Copiado al portapapeles ({n} lÃ­neas). Pegalo donde lo necesites.': 'Copied to the clipboard ({n} lines). Paste it wherever you need it.',
     'No se pudo abrir: {e}': 'Could not open: {e}',
     'No se pudo listar: {e}': 'Could not list: {e}',
-    'Actualizado {t}  ·  cada {n} s': 'Updated {t}  ·  every {n} s',
+    'Actualizado {t}  Â·  cada {n} s': 'Updated {t}  Â·  every {n} s',
     'Actualizado {t}': 'Updated {t}',
     '{name}: {level}%. Conviene ponerlo a cargar.': '{name}: {level}%. You should plug it in.',
     '{t} restantes': '{t} left',
     'Actualizaciones': 'Updates',
-    'Versión instalada: {v}': 'Installed version: {v}',
-    'Buscar actualizaciones automáticamente': 'Check for updates automatically',
+    'VersiÃ³n instalada: {v}': 'Installed version: {v}',
+    'Buscar actualizaciones automÃ¡ticamente': 'Check for updates automatically',
     'Buscar ahora': 'Check now',
-    'Buscando…': 'Checking…',
-    'Tenés la última versión.': 'You have the latest version.',
-    'Hay una versión nueva: {v}': 'A new version is available: {v}',
+    'Buscandoâ€¦': 'Checkingâ€¦',
+    'TenÃ©s la Ãºltima versiÃ³n.': 'You have the latest version.',
+    'Hay una versiÃ³n nueva: {v}': 'A new version is available: {v}',
     'No se pudo buscar: {e}': 'Could not check: {e}',
     'No se pudo actualizar: {e}': 'Could not update: {e}',
-    'Descargando {v}…': 'Downloading {v}…',
-    'Instalando {v}…': 'Installing {v}…',
+    'Descargando {v}â€¦': 'Downloading {v}â€¦',
+    'Instalando {v}â€¦': 'Installing {v}â€¦',
     'Instalar {v}': 'Install {v}',
     'Ver {v} en GitHub': 'View {v} on GitHub',
-    '⬆ Instalar actualización {v}': '⬆ Install update {v}',
-    'Hay una versión nueva ({v}). Instalala desde el menú de la bandeja o desde Ajustes.': 'A new version ({v}) is available. Install it from the tray menu or from Settings.',
-    'BateryPeek se actualizó a la versión {v}.': 'BateryPeek was updated to version {v}.',
+    'â¬† Instalar actualizaciÃ³n {v}': 'â¬† Install update {v}',
+    'Hay una versiÃ³n nueva ({v}). Instalala desde el menÃº de la bandeja o desde Ajustes.': 'A new version ({v}) is available. Install it from the tray menu or from Settings.',
+    'BateryPeek se actualizÃ³ a la versiÃ³n {v}.': 'BateryPeek was updated to version {v}.',
     'CONECTADOS': 'CONNECTED',
     'Desconectados ({n})': 'Disconnected ({n})',
-    '¿No aparece algún dispositivo?': "Can't see a device?",
+    'Â¿No aparece algÃºn dispositivo?': "Can't see a device?",
     'Desconectado': 'Disconnected',
     '1 dispositivo conectado': '1 device connected',
     '{n} dispositivos conectados': '{n} devices connected',
     'General': 'General',
-    'Diseño': 'Design',
-    'Abrir Ayuda  ›': 'Open Help  ›',
-    'Encendé el dispositivo y movelo o tocá una tecla para que despierte. Los de 2,4 GHz necesitan un perfil en la carpeta de perfiles; los Bluetooth tienen que estar emparejados en Windows.': 'Turn the device on and move it or press a key to wake it. 2.4 GHz devices need a profile in the profiles folder; Bluetooth ones must be paired in Windows.',
+    'DiseÃ±o': 'Design',
+    'Abrir Ayuda  â€º': 'Open Help  â€º',
+    'EncendÃ© el dispositivo y movelo o tocÃ¡ una tecla para que despierte. Los de 2,4 GHz necesitan un perfil en la carpeta de perfiles; los Bluetooth tienen que estar emparejados en Windows.': 'Turn the device on and move it or press a key to wake it. 2.4 GHz devices need a profile in the profiles folder; Bluetooth ones must be paired in Windows.',
 }
 
 
@@ -262,15 +262,15 @@ def tr(text):
     return EN.get(text, text) if LANG == "en" else text
 
 
-VERSION = "1.13.0"
-REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
-BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
-STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
-HOLD_S = 10             # si un dispositivo falla una lectura, se muestra el último valor este tiempo
-HISTORY_KEEP_S = 14 * 86400   # cuánto historial se guarda (14 días)
+VERSION = "1.14.0"
+REFRESH_MS = 1_000      # cada cuÃ¡nto se actualiza la pastilla
+BT_EVERY_S = 15         # cada cuÃ¡nto se vuelve a preguntar a Windows por el Bluetooth
+STALE_AFTER_S = 30      # sin respuesta desde hace mÃ¡s que esto: se muestra atenuado como "inactivo"
+HOLD_S = 10             # si un dispositivo falla una lectura, se muestra el Ãºltimo valor este tiempo
+HISTORY_KEEP_S = 14 * 86400   # cuÃ¡nto historial se guarda (14 dÃ­as)
 HISTORY_REPEAT_S = 600        # con el nivel sin cambios, se anota una muestra cada 10 minutos
-HISTORY_SAVE_S = 60           # cada cuánto se guarda el historial en el disco
-HISTORY_GAP_S = 3 * 3600      # un hueco mayor que esto corta la línea del gráfico y la estimación
+HISTORY_SAVE_S = 60           # cada cuÃ¡nto se guarda el historial en el disco
+HISTORY_GAP_S = 3 * 3600      # un hueco mayor que esto corta la lÃ­nea del grÃ¡fico y la estimaciÃ³n
 
 CYAN = QColor("#22d3ee")
 BG = QColor(9, 17, 22, 238)
@@ -279,17 +279,17 @@ LOW = QColor("#f87171")
 MID = QColor("#fbbf24")
 OK = QColor("#4ade80")
 
-ICONS = {"keyboard": "⌨", "mouse": "🖱", "headset": "🎧", "gamepad": "🎮", "other": "🔋"}
-KIND_LABEL = {"keyboard": tr("Teclado"), "mouse": tr("Mouse"), "headset": tr("Auriculares"), "gamepad": "Joystick", "other": tr("Batería")}
+ICONS = {"keyboard": "âŒ¨", "mouse": "ðŸ–±", "headset": "ðŸŽ§", "gamepad": "ðŸŽ®", "other": "ðŸ”‹"}
+KIND_LABEL = {"keyboard": tr("Teclado"), "mouse": tr("Mouse"), "headset": tr("Auriculares"), "gamepad": "Joystick", "other": tr("BaterÃ­a")}
 DIM = QColor(232, 247, 251, 150)
 BG_PANEL = QColor(9, 17, 22, 247)
 
-# Temas (Premium): el color de acento tiñe la pastilla, el panel y la ventana.
+# Temas (Premium): el color de acento tiÃ±e la pastilla, el panel y la ventana.
 DEFAULT_ACCENT = "#22d3ee"
 THEMES = [
-    ("cian", "Cian (clásico)", "#22d3ee"),
+    ("cian", "Cian (clÃ¡sico)", "#22d3ee"),
     ("verde", "Verde", "#4ade80"),
-    ("ambar", "Ámbar", "#fbbf24"),
+    ("ambar", "Ãmbar", "#fbbf24"),
     ("rojo", "Rojo", "#f87171"),
     ("violeta", "Violeta", "#a78bfa"),
     ("rosa", "Rosa", "#f472b6"),
@@ -322,29 +322,29 @@ def level_color(level):
     return LOW if level <= 15 else MID if level <= 30 else OK
 
 
-# Un dispositivo con su estado. estado: "ok" | "apagado" (el dispositivo informa que está apagado)
-# | "sin_respuesta" (no contesta; se muestra el último valor).
-# key: nombre original que informa el dispositivo (name puede ser el apodo que eligió la persona).
+# Un dispositivo con su estado. estado: "ok" | "apagado" (el dispositivo informa que estÃ¡ apagado)
+# | "sin_respuesta" (no contesta; se muestra el Ãºltimo valor).
+# key: nombre original que informa el dispositivo (name puede ser el apodo que eligiÃ³ la persona).
 Dev = namedtuple("Dev", "name kind level charging estado key via", defaults=(False, "ok", None, None))
 
 
 def level_text(d):
-    return "—" if d.level is None else f"{d.level}%"
+    return "â€”" if d.level is None else f"{d.level}%"
 
 
 def status_suffix(d, short=False):
     parts = []
     if d.charging:
-        parts.append(tr("⚡ Cargando"))
+        parts.append(tr("âš¡ Cargando"))
     if d.estado == "apagado":
         parts.append(tr("Apagado"))
     elif d.estado == "sin_respuesta":
-        parts.append(tr("Inactivo") if short else tr("Inactivo · último valor"))
-    return " · ".join(parts)
+        parts.append(tr("Inactivo") if short else tr("Inactivo Â· Ãºltimo valor"))
+    return " Â· ".join(parts)
 
 
 def bolt_path(r):
-    """Rayito de carga dentro del rectángulo r."""
+    """Rayito de carga dentro del rectÃ¡ngulo r."""
     pts = [(0.58, 0.0), (0.12, 0.56), (0.46, 0.56), (0.36, 1.0), (0.88, 0.40), (0.52, 0.40)]
     path = QPainterPath()
     for i, (px, py) in enumerate(pts):
@@ -376,7 +376,7 @@ def guess_kind(name: str) -> str:
 
 
 def read_bluetooth():
-    """Dispositivos Bluetooth cuya batería Windows ya conoce."""
+    """Dispositivos Bluetooth cuya baterÃ­a Windows ya conoce."""
     ps = (
         "Get-PnpDevice -PresentOnly -Class Bluetooth -ErrorAction SilentlyContinue | "
         "ForEach-Object { "
@@ -405,19 +405,19 @@ def read_bluetooth():
 # ------------------------------------------------- perfiles de dispositivos 2,4 GHz
 #
 # Cada dispositivo 2,4 GHz es un archivo .json (ver perfiles/LEEME.txt). Se leen de:
-#   1) la carpeta "perfiles" que viene con el programa (los de fábrica)
+#   1) la carpeta "perfiles" que viene con el programa (los de fÃ¡brica)
 #   2) %APPDATA%\BateryPeek\perfiles (los que agregue o corrija el usuario)
 # Si el nombre del archivo se repite, gana el de la carpeta del usuario.
 
-RETRY_S = 5          # si un dispositivo está pero no contesta, se vuelve a intentar a los N s
+RETRY_S = 5          # si un dispositivo estÃ¡ pero no contesta, se vuelve a intentar a los N s
 
 _profiles = None
 _next_try = {}
 _logged = set()
 _unexpected = {}
-_hold_s = {}         # nombre -> segundos que se conserva el último valor si falla la lectura
-_last_when_charging = set()   # nombres que al cargar informan un valor fijo: se muestra el último real
-_last_level = {}     # nombre -> último nivel real (no cargando)
+_hold_s = {}         # nombre -> segundos que se conserva el Ãºltimo valor si falla la lectura
+_last_when_charging = set()   # nombres que al cargar informan un valor fijo: se muestra el Ãºltimo real
+_last_level = {}     # nombre -> Ãºltimo nivel real (no cargando)
 
 
 def log(msg):
@@ -464,15 +464,15 @@ def profile_pids(p):
 
 
 def validate_profile(p):
-    """Lanza ValueError con un mensaje claro si el perfil está mal armado."""
+    """Lanza ValueError con un mensaje claro si el perfil estÃ¡ mal armado."""
     for k in ("nombre", "tipo", "vid", "pid", "pedido", "respuesta"):
         if k not in p:
             raise ValueError(f"falta el campo '{k}'")
     if p["tipo"] not in KIND_LABEL:
-        raise ValueError(f"tipo '{p['tipo']}' no válido (usá: {', '.join(KIND_LABEL)})")
+        raise ValueError(f"tipo '{p['tipo']}' no vÃ¡lido (usÃ¡: {', '.join(KIND_LABEL)})")
     _int(p["vid"])
     if not profile_pids(p):
-        raise ValueError("'pid' está vacío")
+        raise ValueError("'pid' estÃ¡ vacÃ­o")
     [_int(x) for x in p.get("usage_pages", [])]
     for k in ("timeout_ms", "lecturas", "espera_total_ms", "conservar_s"):
         if k in p and int(p[k]) < 1:
@@ -518,7 +518,7 @@ def validate_profile(p):
         raise ValueError("respuesta: 'bateria_byte' fuera del paquete")
     for k, v in (resp.get("ausente") or {}).items():
         if not 0 <= int(k) < size:
-            raise ValueError(f"respuesta: posición {k} de 'ausente' fuera del paquete")
+            raise ValueError(f"respuesta: posiciÃ³n {k} de 'ausente' fuera del paquete")
         [_int(x) for x in _as_list(v)]
     if "presencia_byte" in resp and not 0 <= int(resp["presencia_byte"]) < size:
         raise ValueError("respuesta: 'presencia_byte' fuera del paquete")
@@ -537,7 +537,7 @@ def validate_profile(p):
                 raise ValueError("respuesta: los porcentajes de 'tabla' van de 0 a 100")
     for k, v in (resp.get("coincide") or {}).items():
         if not 0 <= int(k) < size:
-            raise ValueError(f"respuesta: posición {k} de 'coincide' fuera del paquete")
+            raise ValueError(f"respuesta: posiciÃ³n {k} de 'coincide' fuera del paquete")
         [_int(x) for x in _as_list(v)]
     carga = p.get("carga")
     if carga:
@@ -621,7 +621,7 @@ def _is_charging(p, resp):
 
 
 def volt_to_percent(curva, mv):
-    """Porcentaje a partir de una curva [[mV, %], ...] ordenada de mayor a menor (interpolación lineal
+    """Porcentaje a partir de una curva [[mV, %], ...] ordenada de mayor a menor (interpolaciÃ³n lineal
     entre puntos, igual que HeadsetControl)."""
     pts = [(int(a), int(b)) for a, b in curva]
     if mv >= pts[0][0]:
@@ -643,23 +643,23 @@ def parse_reply(p, resp):
         i = int(k)
         if i >= len(resp) or resp[i] not in {_int(x) for x in _as_list(v)}:
             return None
-    aus = r.get("ausente")   # si TODAS estas posiciones valen eso, el dispositivo está apagado o fuera de alcance
+    aus = r.get("ausente")   # si TODAS estas posiciones valen eso, el dispositivo estÃ¡ apagado o fuera de alcance
     if aus and all(int(k) < len(resp) and resp[int(k)] in {_int(x) for x in _as_list(v)} for k, v in aus.items()):
         return (None, False, False)
-    if "presencia_byte" in r:  # 0 = el dispositivo está apagado o dormido
+    if "presencia_byte" in r:  # 0 = el dispositivo estÃ¡ apagado o dormido
         i = int(r["presencia_byte"])
         if i >= len(resp):
             return None
         if resp[i] == 0:
             return (None, False, False)
-    if volt:   # el equipo informa el voltaje de la batería: se pasa a % con la curva del perfil
+    if volt:   # el equipo informa el voltaje de la baterÃ­a: se pasa a % con la curva del perfil
         hi, lo = (int(b) for b in volt["bytes"])
         if volt.get("orden", "grande") == "chico":
             hi, lo = lo, hi
         mv = (resp[hi] << 8) | resp[lo]
-        if mv > int(volt.get("max_mv", 5000)):    # no es un voltaje de batería: es otro paquete
+        if mv > int(volt.get("max_mv", 5000)):    # no es un voltaje de baterÃ­a: es otro paquete
             return None
-        if mv < int(volt["curva"][-1][0]):        # por debajo de la curva: apagado o sin lectura válida
+        if mv < int(volt["curva"][-1][0]):        # por debajo de la curva: apagado o sin lectura vÃ¡lida
             return (None, False, False)
         return (volt_to_percent(volt["curva"], mv), _is_charging(p, resp), True)
     lvl = int(resp[idx]) & _int(r.get("mascara", 0xFF))
@@ -734,7 +734,7 @@ def read_profile(hid, p, candidates):
                 dev.close()
             except Exception:
                 pass
-    if extra:  # contestó, pero no como dice el perfil: dejar el último paquete para diagnosticar
+    if extra:  # contestÃ³, pero no como dice el perfil: dejar el Ãºltimo paquete para diagnosticar
         n = _unexpected.get(p["nombre"], 0)
         if n < 3:
             _unexpected[p["nombre"]] = n + 1
@@ -760,7 +760,7 @@ def read_hid():
             continue
         vid, pids = _int(p["vid"]), set(profile_pids(p))
         cands = [d for d in devices if d["vendor_id"] == vid and d["product_id"] in pids]
-        if cands:  # si el dongle no está conectado, no hay nada que hacer
+        if cands:  # si el dongle no estÃ¡ conectado, no hay nada que hacer
             due.append((pid_, p, cands))
     if not due:
         return []
@@ -773,7 +773,7 @@ def read_hid():
             log(f"perfil {item[0]}: {e}")
             return None
 
-    # en paralelo: un dispositivo dormido que tarda en contestar no frena a los demás
+    # en paralelo: un dispositivo dormido que tarda en contestar no frena a los demÃ¡s
     with ThreadPoolExecutor(max_workers=len(due)) as ex:
         results = list(ex.map(work, due))
     out = []
@@ -782,7 +782,7 @@ def read_hid():
             out.append(r)
             _next_try.pop(pid_, None)
         else:
-            _next_try[pid_] = now + RETRY_S  # está pero no contesta: no insistir cada segundo
+            _next_try[pid_] = now + RETRY_S  # estÃ¡ pero no contesta: no insistir cada segundo
     return out
 
 
@@ -795,8 +795,8 @@ _last_seen = {}  # nombre -> (item, momento)
 
 
 def bluetooth_cached():
-    """Devuelve el último resultado de Bluetooth y, si está viejo, lo renueva en segundo plano
-    (PowerShell tarda unos segundos y no debe frenar la actualización de los demás)."""
+    """Devuelve el Ãºltimo resultado de Bluetooth y, si estÃ¡ viejo, lo renueva en segundo plano
+    (PowerShell tarda unos segundos y no debe frenar la actualizaciÃ³n de los demÃ¡s)."""
     if not _bt["busy"] and time.monotonic() - _bt["t"] >= BT_EVERY_S:
         _bt["busy"] = True
 
@@ -828,9 +828,9 @@ def collect(demo=False):
             continue
         seen.add(d.name)
         if d.estado == "apagado":
-            d = d._replace(level=_last_level.get(d.name))  # apagado: el último valor conocido, atenuado
+            d = d._replace(level=_last_level.get(d.name))  # apagado: el Ãºltimo valor conocido, atenuado
         elif d.charging and d.name in _last_when_charging and d.name in _last_level:
-            d = d._replace(level=_last_level[d.name])      # cargando informa un valor fijo: usar el último real
+            d = d._replace(level=_last_level[d.name])      # cargando informa un valor fijo: usar el Ãºltimo real
         elif not d.charging and d.level is not None:
             _last_level[d.name] = d.level
         result.append(d)
@@ -850,31 +850,31 @@ def collect(demo=False):
 # ---------------------------------------------------------------- historial
 
 def fmt_remaining(hours):
-    """Texto corto para el tiempo restante, ej. '≈ 45 min', '≈ 7 h 30 min', '≈ 2 d 4 h'."""
+    """Texto corto para el tiempo restante, ej. 'â‰ˆ 45 min', 'â‰ˆ 7 h 30 min', 'â‰ˆ 2 d 4 h'."""
     m = int(round(hours * 60))
     if m < 60:
-        return f"≈ {max(m, 1)} min"
+        return f"â‰ˆ {max(m, 1)} min"
     if m < 10 * 60:
         h, mm = divmod(m, 60)
         mm = int(round(mm / 5.0)) * 5
         if mm == 60:
             h, mm = h + 1, 0
-        return f"≈ {h} h {mm} min" if mm else f"≈ {h} h"
+        return f"â‰ˆ {h} h {mm} min" if mm else f"â‰ˆ {h} h"
     if m < 48 * 60:
-        return f"≈ {int(round(m / 60.0))} h"
+        return f"â‰ˆ {int(round(m / 60.0))} h"
     d, rest = divmod(m, 24 * 60)
     hh = int(round(rest / 60.0))
     if hh == 24:
         d, hh = d + 1, 0
-    return f"≈ {d} d {hh} h" if hh else f"≈ {d} d"
+    return f"â‰ˆ {d} d {hh} h" if hh else f"â‰ˆ {d} d"
 
 
 class HistoryStore:
-    """Guarda cómo va bajando (y subiendo) la batería de cada dispositivo.
+    """Guarda cÃ³mo va bajando (y subiendo) la baterÃ­a de cada dispositivo.
 
     Por dispositivo es una lista de muestras [segundos_epoch, nivel, cargando(0/1)]. Solo se anota
-    cuando cambia el nivel o el estado de carga (y cada tanto aunque no cambie, para que el gráfico
-    muestre una línea plana). Se guardan los últimos 14 días en %APPDATA%\\BateryPeek\\historial.json.
+    cuando cambia el nivel o el estado de carga (y cada tanto aunque no cambie, para que el grÃ¡fico
+    muestre una lÃ­nea plana). Se guardan los Ãºltimos 14 dÃ­as en %APPDATA%\\BateryPeek\\historial.json.
     """
 
     def __init__(self, path, persist=True):
@@ -883,7 +883,7 @@ class HistoryStore:
         self._est = {}        # nombre -> horas restantes (o None)
         self._dirty = False
         self._last_save = time.monotonic()
-        self.version = 0      # sube cuando cambia alguna estimación (para repintar las tarjetas)
+        self.version = 0      # sube cuando cambia alguna estimaciÃ³n (para repintar las tarjetas)
         self._load()
 
     # ---- disco
@@ -928,7 +928,7 @@ class HistoryStore:
 
     # ---- datos
     def record(self, items, now=None):
-        """Se llama con la lista de dispositivos de cada actualización."""
+        """Se llama con la lista de dispositivos de cada actualizaciÃ³n."""
         now = time.time() if now is None else now
         cutoff = now - HISTORY_KEEP_S
         for d in items:
@@ -954,7 +954,7 @@ class HistoryStore:
         return sorted(self.data)
 
     def series(self, name, hours):
-        """Muestras de las últimas `hours` horas (más una anterior, para que la línea llegue al borde)."""
+        """Muestras de las Ãºltimas `hours` horas (mÃ¡s una anterior, para que la lÃ­nea llegue al borde)."""
         pts = self.data.get(name, [])
         t0 = time.time() - hours * 3600
         out = [p for p in pts if p[0] >= t0 - HISTORY_GAP_S]
@@ -968,7 +968,7 @@ class HistoryStore:
         self.save(force=True)
 
     def estimate(self, name):
-        """Horas que le quedan al dispositivo según cómo viene bajando, o None si todavía no se sabe."""
+        """Horas que le quedan al dispositivo segÃºn cÃ³mo viene bajando, o None si todavÃ­a no se sabe."""
         return self._est.get(name)
 
     @staticmethod
@@ -978,19 +978,19 @@ class HistoryStore:
         run = [pts[-1]]
         for p in reversed(pts[:-1]):
             if p[2]:
-                break                              # antes estaba cargando: ahí empieza esta bajada
+                break                              # antes estaba cargando: ahÃ­ empieza esta bajada
             if run[-1][0] - p[0] > HISTORY_GAP_S:
                 break                              # hueco largo: el ritmo de gasto ya no es confiable
             if p[1] < run[-1][1] - 1:
-                break                              # el nivel era más bajo antes: hubo una recarga
+                break                              # el nivel era mÃ¡s bajo antes: hubo una recarga
             if pts[-1][0] - p[0] > 48 * 3600:
-                break                              # alcanza con las últimas 48 horas
+                break                              # alcanza con las Ãºltimas 48 horas
             run.append(p)
         run.reverse()
         span, drop = run[-1][0] - run[0][0], run[0][1] - run[-1][1]
         if len(run) < 3 or span < 900 or drop < 2:
             return None
-        # regresión lineal (nivel vs. horas): más estable que usar solo los extremos
+        # regresiÃ³n lineal (nivel vs. horas): mÃ¡s estable que usar solo los extremos
         xs = [(p[0] - run[0][0]) / 3600.0 for p in run]
         ys = [float(p[1]) for p in run]
         mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
@@ -1011,7 +1011,7 @@ HISTORY_PATH = APP_DIR / "historial.json"
 
 CFG_PATH = APP_DIR / "config.json"
 DEFAULT_OFFSET_RIGHT = 330  # si no se puede leer la bandeja: se supone que ocupa hasta esto desde el final de la barra
-DEFAULT_GAP = 8            # separación entre la pastilla y la bandeja del sistema
+DEFAULT_GAP = 8            # separaciÃ³n entre la pastilla y la bandeja del sistema
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
@@ -1161,8 +1161,8 @@ class Premium:
 
 class UpdateManager(QObject):
     """Busca versiones nuevas en GitHub Releases y las instala con un clic (solo en el .exe instalado)."""
-    changed = pyqtSignal()        # cambió el estado: repintar Ajustes y el menú
-    found = pyqtSignal(dict)      # apareció una versión que todavía no se avisó
+    changed = pyqtSignal()        # cambiÃ³ el estado: repintar Ajustes y el menÃº
+    found = pyqtSignal(dict)      # apareciÃ³ una versiÃ³n que todavÃ­a no se avisÃ³
     _checked = pyqtSignal(object, str, bool)   # info, error, fue_manual
     _downloaded = pyqtSignal(str, str)         # ruta, error
 
@@ -1187,7 +1187,7 @@ class UpdateManager(QObject):
 
     @property
     def can_install(self):
-        """Solo el .exe instalado se puede reemplazar solo; desde el código se abre la página de la versión."""
+        """Solo el .exe instalado se puede reemplazar solo; desde el cÃ³digo se abre la pÃ¡gina de la versiÃ³n."""
         return getattr(sys, "frozen", False) and sys.platform == "win32"
 
     def due(self):
@@ -1198,7 +1198,7 @@ class UpdateManager(QObject):
             return
         self.busy = True
         if manual:
-            self.status = tr("Buscando…")
+            self.status = tr("Buscandoâ€¦")
         self.changed.emit()
 
         def work():
@@ -1216,18 +1216,18 @@ class UpdateManager(QObject):
     def _on_checked(self, info, err, manual):
         self.busy = False
         if err:
-            log(f"Actualización: {err}")
+            log(f"ActualizaciÃ³n: {err}")
             self.status = tr("No se pudo buscar: {e}").format(e=err) if manual else ""
         else:
             self.cfg["last_update_check"] = time.time()
             self.info = info
             if info:
-                self.status = tr("Hay una versión nueva: {v}").format(v="v" + info["version"])
+                self.status = tr("Hay una versiÃ³n nueva: {v}").format(v="v" + info["version"])
                 if self.cfg.get("update_notified") != info["version"]:
                     self.cfg["update_notified"] = info["version"]
                     self.found.emit(info)
             else:
-                self.status = tr("Tenés la última versión.") if manual else ""
+                self.status = tr("TenÃ©s la Ãºltima versiÃ³n.") if manual else ""
             save_cfg(self.cfg)
         self.changed.emit()
 
@@ -1239,7 +1239,7 @@ class UpdateManager(QObject):
             webbrowser.open(info.get("page") or f"https://github.com/{actualizador.REPO}/releases/latest")
             return
         self.busy = True
-        self.status = tr("Descargando {v}…").format(v="v" + info["version"])
+        self.status = tr("Descargando {v}â€¦").format(v="v" + info["version"])
         self.changed.emit()
 
         def work():
@@ -1252,17 +1252,17 @@ class UpdateManager(QObject):
 
     def _on_downloaded(self, path, err):
         if err:
-            log(f"Actualización: {err}")
+            log(f"ActualizaciÃ³n: {err}")
             self.busy = False
             self.status = tr("No se pudo actualizar: {e}").format(e=err)
             self.changed.emit()
             return
-        self.status = tr("Instalando {v}…").format(v="v" + self.info["version"])
+        self.status = tr("Instalando {v}â€¦").format(v="v" + self.info["version"])
         self.changed.emit()
         try:
             actualizador.launch_installer(path)   # cierra esta app, reemplaza el .exe y la vuelve a abrir
         except Exception as e:
-            log(f"Actualización: {e}")
+            log(f"ActualizaciÃ³n: {e}")
             self.busy = False
             self.status = tr("No se pudo actualizar: {e}").format(e=e)
             self.changed.emit()
@@ -1278,9 +1278,9 @@ class Pill(QWidget):
     clicked = pyqtSignal()
 
     PAD, GAP = 16, 26
-    LH = 36  # alto "lógico" de la pastilla (antes de aplicar el zoom)
+    LH = 36  # alto "lÃ³gico" de la pastilla (antes de aplicar el zoom)
     LW_V, PAD_V, GAP_V, BLOCK_V = 56, 8, 8, 42   # barra vertical (izquierda/derecha): una columna
-    MIN_EFF, MARGEN = 0.6, 4   # escala mínima antes de mostrar '+N'; margen contra los bordes
+    MIN_EFF, MARGEN = 0.6, 4   # escala mÃ­nima antes de mostrar '+N'; margen contra los bordes
     RADIO = 8   # esquinas: rectangular, con las puntas apenas redondeadas
 
     def __init__(self):
@@ -1301,10 +1301,10 @@ class Pill(QWidget):
         self._fs_hidden = False   # oculta por haber un juego a pantalla completa
         self.zoom = float(self.cfg.get("zoom", 1.0))
         self.eff = self.zoom   # zoom realmente aplicado (puede ser menor por la barra)
-        self.LW = 100          # ancho lógico
-        self.lh = self.LH      # alto lógico (en barras verticales cambia)
+        self.LW = 100          # ancho lÃ³gico
+        self.lh = self.LH      # alto lÃ³gico (en barras verticales cambia)
         self.vertical = False
-        self.shown, self._extra = [], 0   # dispositivos dibujados y cuántos quedaron en '+N'
+        self.shown, self._extra = [], 0   # dispositivos dibujados y cuÃ¡ntos quedaron en '+N'
         self._m_compact, self._m_labels = False, True
         self._ah_hidden, self._shown_once, self._info_key = False, False, None
         self.font_main = QFont("Segoe UI", 10, QFont.Weight.DemiBold)
@@ -1312,29 +1312,29 @@ class Pill(QWidget):
         self.font_label = QFont("Segoe UI", 9)
         self.show_labels = bool(self.cfg.get("show_labels", True))
         self._moved = False
-        self.on_zoom_changed = None  # lo usa el menú para marcar la opción
+        self.on_zoom_changed = None  # lo usa el menÃº para marcar la opciÃ³n
         self._drag = None
         self._free_moved = False
-        self._borde = "bottom"      # de qué lado de la pantalla está la barra (ahí va la luz)
+        self._borde = "bottom"      # de quÃ© lado de la pantalla estÃ¡ la barra (ahÃ­ va la luz)
         self._claro, self._claro_t = False, 0.0   # la barra de Windows usa el tema claro
         apps_barra.iniciar()
         self.place()
 
-    # ---- geometría de la barra de tareas
+    # ---- geometrÃ­a de la barra de tareas
     def taskbar_info(self):
         """La barra de tareas en coordenadas de Qt: TBInfo(rect, borde, visible, bandeja),
-        o None si no hay forma de saber dónde está."""
+        o None si no hay forma de saber dÃ³nde estÃ¡."""
         b = barra.leer()
         if b is not None:   # Windows: datos reales de la barra
-            if b.rect is None:   # el Explorador se está reiniciando
+            if b.rect is None:   # el Explorador se estÃ¡ reiniciando
                 return TBInfo(None, None, False, None)
             dpr = QApplication.primaryScreen().devicePixelRatio() or 1.0
 
-            def cv(r):   # píxeles físicos -> píxeles de Qt
+            def cv(r):   # pÃ­xeles fÃ­sicos -> pÃ­xeles de Qt
                 l, t, rr, bb = (round(v / dpr) for v in r)
                 return QRect(l, t, rr - l, bb - t)
             return TBInfo(cv(b.rect), b.borde, b.visible, cv(b.bandeja) if b.bandeja else None)
-        s = QApplication.primaryScreen()   # sin Windows (pruebas): se deduce de la zona útil
+        s = QApplication.primaryScreen()   # sin Windows (pruebas): se deduce de la zona Ãºtil
         full, avail = s.geometry(), s.availableGeometry()
         if avail.bottom() < full.bottom():
             return TBInfo(QRect(full.left(), avail.bottom() + 1, full.width(), full.bottom() - avail.bottom()),
@@ -1358,7 +1358,7 @@ class Pill(QWidget):
 
     @staticmethod
     def _fin_apps(info):
-        """Dónde termina el último ícono de la barra (coordenadas de Qt), o None."""
+        """DÃ³nde termina el Ãºltimo Ã­cono de la barra (coordenadas de Qt), o None."""
         if info is None or info.rect is None:
             return None
         vertical = info.borde in ("left", "right")
@@ -1374,7 +1374,7 @@ class Pill(QWidget):
     @staticmethod
     def _eje(info):
         """(vertical, inicio, fin, limite, grosor): la barra recorrida a lo largo. 'limite' es donde
-        empieza la bandeja del sistema: la pastilla nunca pasa de ahí."""
+        empieza la bandeja del sistema: la pastilla nunca pasa de ahÃ­."""
         tb = info.rect
         if info.borde in ("left", "right"):
             ini, fin, grosor, vertical = tb.top(), tb.bottom() + 1, tb.width(), True
@@ -1384,17 +1384,17 @@ class Pill(QWidget):
             ban = info.bandeja.left() if info.bandeja is not None else None
         if ban is None:
             ban = fin - min(DEFAULT_OFFSET_RIGHT, int((fin - ini) * 0.4))
-        apps = Pill._fin_apps(info)     # el lugar libre empieza después del último ícono
+        apps = Pill._fin_apps(info)     # el lugar libre empieza despuÃ©s del Ãºltimo Ã­cono
         if apps is not None:
             ini = max(ini, apps)
         return vertical, ini, fin, int(ban), grosor
 
-    # ---- tamaño: la pastilla se achica sola para entrar en la barra
+    # ---- tamaÃ±o: la pastilla se achica sola para entrar en la barra
     def _label_w(self, kind):
         if not self._m_labels:
             return 0
         fm = QFontMetrics(self.font_label)
-        return fm.horizontalAdvance(KIND_LABEL.get(kind, tr("Batería"))) + 8
+        return fm.horizontalAdvance(KIND_LABEL.get(kind, tr("BaterÃ­a"))) + 8
 
     @property
     def compact(self):
@@ -1410,7 +1410,7 @@ class Pill(QWidget):
         return 22 + 8 + label + tw + (12 if d.charging else 0)
 
     def _ancho(self, items, modo):
-        """Ancho lógico (horizontal) con esos dispositivos. modo: full (con nombre), short, compact."""
+        """Ancho lÃ³gico (horizontal) con esos dispositivos. modo: full (con nombre), short, compact."""
         self._m_compact, self._m_labels = modo == "compact", modo == "full"
         if not items:
             return self.PAD * 2 + QFontMetrics(self.font_main).horizontalAdvance(tr("Sin dispositivos"))
@@ -1433,7 +1433,7 @@ class Pill(QWidget):
         self.setFixedSize(max(1, int(w * self.eff)), max(1, int(h * self.eff)))
 
     def _ajustar(self, info):
-        """Elige el diseño (con nombre -> sin nombre -> compacto -> '+N') y la escala para que la pastilla
+        """Elige el diseÃ±o (con nombre -> sin nombre -> compacto -> '+N') y la escala para que la pastilla
         entre en el grosor y en el largo libre de la barra."""
         items = self.items
         if info is None or info.rect is None:
@@ -1481,7 +1481,7 @@ class Pill(QWidget):
         info = self.taskbar_info()
         self._info_key = self._key(info)
         self._borde = info.borde if info is not None and info.borde else "bottom"
-        if info is None:   # no se puede saber dónde está la barra: esquina inferior derecha
+        if info is None:   # no se puede saber dÃ³nde estÃ¡ la barra: esquina inferior derecha
             self._ah_hidden = False
             self._ajustar(None)
             if not self._free_moved:
@@ -1489,7 +1489,7 @@ class Pill(QWidget):
                 self.move(geo.right() - self.width() - 16, geo.bottom() - self.height() - 8)
             self._sync_visibility()
             return
-        if not info.visible or info.rect is None:   # barra oculta: la pastilla también
+        if not info.visible or info.rect is None:   # barra oculta: la pastilla tambiÃ©n
             self._ah_hidden = True
             self._sync_visibility()
             return
@@ -1511,7 +1511,7 @@ class Pill(QWidget):
         self._sync_visibility()
 
     def follow(self):
-        """Corre varias veces por segundo: si la barra se movió, cambió de tamaño, se ocultó o apareció,
+        """Corre varias veces por segundo: si la barra se moviÃ³, cambiÃ³ de tamaÃ±o, se ocultÃ³ o apareciÃ³,
         acomoda la pastilla enseguida."""
         if self._drag is not None:
             return
@@ -1546,8 +1546,8 @@ class Pill(QWidget):
 
     @staticmethod
     def _fullscreen_busy():
-        """True si hay algo a pantalla completa: un juego, un video (también en el navegador con F11 o el
-        botón de pantalla completa), una presentación."""
+        """True si hay algo a pantalla completa: un juego, un video (tambiÃ©n en el navegador con F11 o el
+        botÃ³n de pantalla completa), una presentaciÃ³n."""
         if sys.platform != "win32":
             return False
         try:
@@ -1555,7 +1555,7 @@ class Pill(QWidget):
             from ctypes import wintypes
             st = ctypes.c_int(0)
             if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(st)) == 0 \
-                    and st.value in (2, 3, 4):   # ocupado a pantalla completa / juego Direct3D / presentación
+                    and st.value in (2, 3, 4):   # ocupado a pantalla completa / juego Direct3D / presentaciÃ³n
                 return True
             user32 = ctypes.windll.user32
             user32.GetForegroundWindow.restype = wintypes.HWND
@@ -1574,7 +1574,7 @@ class Pill(QWidget):
             if cls.value in ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"):
                 return False   # el escritorio y la barra no cuentan
             if (user32.GetWindowLongW(hwnd, -16) & 0x00C00000) == 0x00C00000:
-                return False   # tiene barra de título: es una ventana común (aunque esté maximizada)
+                return False   # tiene barra de tÃ­tulo: es una ventana comÃºn (aunque estÃ© maximizada)
 
             class MONITORINFO(ctypes.Structure):
                 _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
@@ -1584,7 +1584,7 @@ class Pill(QWidget):
             user32.GetWindowRect(hwnd, ctypes.byref(r))
             if not user32.GetMonitorInfoW(user32.MonitorFromWindow(hwnd, 2), ctypes.byref(mi)):
                 return False
-            m = mi.rcMonitor   # sin barra de título y tapando todo el monitor = pantalla completa
+            m = mi.rcMonitor   # sin barra de tÃ­tulo y tapando todo el monitor = pantalla completa
             return r.left <= m.left and r.top <= m.top and r.right >= m.right and r.bottom >= m.bottom
         except Exception:
             return False
@@ -1605,7 +1605,7 @@ class Pill(QWidget):
             self._sync_visibility()
 
     def keep_on_top(self):
-        """La barra de tareas también es 'siempre visible': se la gana de nuevo cada tanto."""
+        """La barra de tareas tambiÃ©n es 'siempre visible': se la gana de nuevo cada tanto."""
         self._sync_fullscreen()
         if self._drag is None:
             self.place()
@@ -1624,7 +1624,7 @@ class Pill(QWidget):
 
     def set_items(self, items):
         if items == self.items and self.isVisible():
-            return  # nada cambió: no hace falta redibujar
+            return  # nada cambiÃ³: no hace falta redibujar
         self.items = items
         self._shown_once = True
         self.place()
@@ -1638,7 +1638,7 @@ class Pill(QWidget):
         self.place()
 
     def _leer_tema(self):
-        """Mira cada 3 s si la barra de tareas de Windows está en tema claro u oscuro (la luz se ajusta)."""
+        """Mira cada 3 s si la barra de tareas de Windows estÃ¡ en tema claro u oscuro (la luz se ajusta)."""
         ahora = time.monotonic()
         if ahora - self._claro_t < 3.0:
             return
@@ -1658,8 +1658,8 @@ class Pill(QWidget):
 
     def _paint_luz(self, p, rect, radio):
         """La luz de la pastilla: un resplandor que entra desde el borde del lado de la pantalla, un halo
-        fino por dentro del contorno y una línea brillante. Todo se dibuja DENTRO de la pastilla, así que
-        se adapta solo a su tamaño y nunca se sale de la barra de tareas. Con la barra clara, más intensa."""
+        fino por dentro del contorno y una lÃ­nea brillante. Todo se dibuja DENTRO de la pastilla, asÃ­ que
+        se adapta solo a su tamaÃ±o y nunca se sale de la barra de tareas. Con la barra clara, mÃ¡s intensa."""
         claro = self._claro
         # resplandor que baja desde el borde de la pantalla hacia adentro
         if self.vertical:
@@ -1684,7 +1684,7 @@ class Pill(QWidget):
             r = max(1.0, radio - d)
             p.setPen(QPen(tint(alpha), 1.2))
             p.drawRoundedRect(rect.adjusted(d, d, -d, -d), r, r)
-        # línea brillante sobre el borde, que se desvanece en las puntas
+        # lÃ­nea brillante sobre el borde, que se desvanece en las puntas
         luz = QColor(CYAN) if claro else CYAN.lighter(135)
         luz.setAlpha(255 if claro else 235)
         corte = radio * 0.6
@@ -1706,7 +1706,7 @@ class Pill(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.scale(self.eff, self.eff)  # de acá en adelante dibujamos en coordenadas lógicas
+        p.scale(self.eff, self.eff)  # de acÃ¡ en adelante dibujamos en coordenadas lÃ³gicas
         if self.vertical:
             return self._paint_vertical(p)
 
@@ -1735,10 +1735,10 @@ class Pill(QWidget):
                 sx = x - self.GAP / 2
                 p.drawLine(int(sx), int(cy - 9), int(sx), int(cy + 9))
             p.setOpacity(1.0 if d.estado == "ok" else 0.45)  # apagado / inactivo: atenuado
-            # ícono
+            # Ã­cono
             p.setFont(self.font_icon)
             p.setPen(CYAN)
-            p.drawText(QRectF(x, 0, 22, LH), Qt.AlignmentFlag.AlignCenter, ICONS.get(kind, "🔋"))
+            p.drawText(QRectF(x, 0, 22, LH), Qt.AlignmentFlag.AlignCenter, ICONS.get(kind, "ðŸ”‹"))
             x += 30
             if self._m_labels:
                 lw = self._label_w(kind)
@@ -1746,7 +1746,7 @@ class Pill(QWidget):
                 p.setPen(DIM)
                 p.drawText(QRectF(x, 0, lw, LH),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                           KIND_LABEL.get(kind, tr("Batería")))
+                           KIND_LABEL.get(kind, tr("BaterÃ­a")))
                 x += lw
             p.setFont(self.font_main)
             p.setPen(level_color(level) if level is not None and level <= 30 else TEXT)
@@ -1775,7 +1775,7 @@ class Pill(QWidget):
                    f"+{self._extra}")
 
     def _paint_vertical(self, p):
-        """Barra de tareas a la izquierda o a la derecha: una columna, ícono arriba y porcentaje abajo."""
+        """Barra de tareas a la izquierda o a la derecha: una columna, Ã­cono arriba y porcentaje abajo."""
         LW, LH = self.LW, self.lh
         rect = QRectF(1, 1, LW - 2, LH - 2)
         p.setBrush(BG)
@@ -1785,7 +1785,7 @@ class Pill(QWidget):
         if not self.shown:
             p.setFont(self.font_icon)
             p.setPen(DIM)
-            p.drawText(QRectF(0, 0, LW, LH), Qt.AlignmentFlag.AlignCenter, "🔋")
+            p.drawText(QRectF(0, 0, LW, LH), Qt.AlignmentFlag.AlignCenter, "ðŸ”‹")
             return
         y = self.PAD_V
         for i, d in enumerate(self.shown):
@@ -1797,7 +1797,7 @@ class Pill(QWidget):
             p.setOpacity(1.0 if d.estado == "ok" else 0.45)
             p.setFont(self.font_icon)
             p.setPen(CYAN)
-            p.drawText(QRectF(0, y, LW, 22), Qt.AlignmentFlag.AlignCenter, ICONS.get(d.kind, "🔋"))
+            p.drawText(QRectF(0, y, LW, 22), Qt.AlignmentFlag.AlignCenter, ICONS.get(d.kind, "ðŸ”‹"))
             if d.charging:
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(CYAN)
@@ -1816,14 +1816,14 @@ class Pill(QWidget):
             p.drawText(QRectF(0, y, LW, 16), Qt.AlignmentFlag.AlignCenter, f"+{self._extra}")
         p.setOpacity(1.0)
 
-    # ---- tamaño con Ctrl + rueda
+    # ---- tamaÃ±o con Ctrl + rueda
     def wheelEvent(self, e):
         if e.modifiers() & Qt.KeyboardModifier.ControlModifier:
             step = 0.05 if e.angleDelta().y() > 0 else -0.05
             self.set_zoom(self.zoom + step)
             e.accept()
 
-    # ---- arrastrar (solo a lo largo de la barra) y menú
+    # ---- arrastrar (solo a lo largo de la barra) y menÃº
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
             self._press = e.globalPosition().toPoint()
@@ -1942,19 +1942,19 @@ class Panel(QWidget):
             p.setOpacity(1.0 if d.estado == "ok" else 0.5)
             p.setFont(self.f_icon)
             p.setPen(CYAN)
-            p.drawText(QRectF(PAD, y, 28, self.ROW), Qt.AlignmentFlag.AlignCenter, ICONS.get(d.kind, "🔋"))
+            p.drawText(QRectF(PAD, y, 28, self.ROW), Qt.AlignmentFlag.AlignCenter, ICONS.get(d.kind, "ðŸ”‹"))
 
             p.setFont(self.f_name)
             p.setPen(TEXT)
             p.drawText(QRectF(PAD + 36, y + 5, 125, 18),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        fm.elidedText(d.name, Qt.TextElideMode.ElideRight, 125))
-            sub = KIND_LABEL.get(d.kind, tr("Batería"))
+            sub = KIND_LABEL.get(d.kind, tr("BaterÃ­a"))
             if sub == d.name:
                 sub = ""
             suf = status_suffix(d, short=True)
             if suf:
-                sub = sub + " · " + suf if sub else suf
+                sub = sub + " Â· " + suf if sub else suf
             p.setFont(self.f_sub)
             p.setPen(DIM)
             p.drawText(QRectF(PAD + 36, y + 23, 125, 16),
@@ -1984,7 +1984,7 @@ class Panel(QWidget):
                    "")
         p.setPen(CYAN)
         p.drawText(QRectF(PAD, y, W - 2 * PAD, self.FOOT),
-                   Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, tr("Abrir app  ›"))
+                   Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, tr("Abrir app  â€º"))
 
     def mousePressEvent(self, e):
         if e.position().y() >= self.height() - self.FOOT and e.position().x() > self.W / 2:
@@ -1993,8 +1993,8 @@ class Panel(QWidget):
 
 
 class AlertManager:
-    """Avisos de batería baja por notificación de Windows. Avisa una vez por umbral y se vuelve a
-    armar cuando la batería sube 5 puntos por encima del umbral o el dispositivo se pone a cargar."""
+    """Avisos de baterÃ­a baja por notificaciÃ³n de Windows. Avisa una vez por umbral y se vuelve a
+    armar cuando la baterÃ­a sube 5 puntos por encima del umbral o el dispositivo se pone a cargar."""
     HYST = 5
 
     def __init__(self, cfg, notify, prefs=None):
@@ -2018,7 +2018,7 @@ class AlertManager:
         save_cfg(self.cfg)
 
     def thresholds(self, name):
-        """(aviso, urgente) de un dispositivo: los suyos si los configuró, si no los globales."""
+        """(aviso, urgente) de un dispositivo: los suyos si los configurÃ³, si no los globales."""
         low, crit = self.low, self.crit
         if self.prefs is not None:
             p = self.prefs.info(name)
@@ -2049,14 +2049,14 @@ class AlertManager:
                     fired.discard(t)
             if d.level <= crit and crit not in fired:
                 fired.update({crit, low})
-                self.notify(tr("Batería muy baja"), tr("{name}: {level}%. Conviene ponerlo a cargar.").format(name=self._label(d.name), level=d.level))
+                self.notify(tr("BaterÃ­a muy baja"), tr("{name}: {level}%. Conviene ponerlo a cargar.").format(name=self._label(d.name), level=d.level))
             elif d.level <= low and low not in fired and crit not in fired:
                 fired.add(low)
-                self.notify(tr("Batería baja"), f"{self._label(d.name)}: {d.level}%.")
+                self.notify(tr("BaterÃ­a baja"), f"{self._label(d.name)}: {d.level}%.")
 
 
 def draw_battery(p, r, level, charging, color, outline=None):
-    """Batería dibujada: contorno, relleno según el nivel y rayito si está cargando."""
+    """BaterÃ­a dibujada: contorno, relleno segÃºn el nivel y rayito si estÃ¡ cargando."""
     p.save()
     outline = outline or color
     body = QRectF(r.left(), r.top(), r.width() - 4, r.height())
@@ -2081,7 +2081,7 @@ def draw_battery(p, r, level, charging, color, outline=None):
 
 
 def draw_kind_icon(p, kind, r, color):
-    """Ícono de línea del tipo de dispositivo (teclado, mouse, auriculares, joystick)."""
+    """Ãcono de lÃ­nea del tipo de dispositivo (teclado, mouse, auriculares, joystick)."""
     p.save()
     pen = QPen(color, 1.7)
     pen.setCapStyle(Qt.PenCapStyle.RoundCap)
@@ -2173,7 +2173,7 @@ class CardsView(QWidget):
                 for d in desc:
                     rows.append(("card", y, self.CARD_H, d))
                     y += self.CARD_H + self.GAP
-        rows.append(("toggle", y, 30, ("help", tr("¿No aparece algún dispositivo?"), self.open_help)))
+        rows.append(("toggle", y, 30, ("help", tr("Â¿No aparece algÃºn dispositivo?"), self.open_help)))
         y += 34
         if self.open_help:
             rows.append(("helpbody", y, 112, None))
@@ -2233,7 +2233,7 @@ class CardsView(QWidget):
                 p.setFont(self.f_sub)
                 p.setPen(DIM)
                 p.drawText(QRectF(0, y, W, h), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                           tr("No se encontró ningún dispositivo.\nEncendelo, o revisá la pestaña Ayuda."))
+                           tr("No se encontrÃ³ ningÃºn dispositivo.\nEncendelo, o revisÃ¡ la pestaÃ±a Ayuda."))
             elif kind == "card":
                 self._paint_card(p, QRectF(self.PAD, y, W - 2 * self.PAD, h), data)
             elif kind == "toggle":
@@ -2241,18 +2241,18 @@ class CardsView(QWidget):
                 p.setFont(self.f_tog)
                 p.setPen(TEXT)
                 p.drawText(QRectF(8, y, W - 16, h), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                           ("▾  " if abierto else "▸  ") + text)
+                           ("â–¾  " if abierto else "â–¸  ") + text)
             elif kind == "helpbody":
                 p.setFont(self.f_sub)
                 p.setPen(DIM)
                 p.drawText(QRectF(26, y, W - 40, h - 30), Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft
                            | Qt.TextFlag.TextWordWrap,
-                           tr("Encendé el dispositivo y movelo o tocá una tecla para que despierte. Los de 2,4 GHz "
+                           tr("EncendÃ© el dispositivo y movelo o tocÃ¡ una tecla para que despierte. Los de 2,4 GHz "
                               "necesitan un perfil en la carpeta de perfiles; los Bluetooth tienen que estar "
                               "emparejados en Windows."))
                 p.setPen(CYAN)
                 p.drawText(QRectF(26, y + h - 26, W - 40, 22), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                           tr("Abrir Ayuda  ›"))
+                           tr("Abrir Ayuda  â€º"))
         p.setOpacity(1.0)
 
     def _paint_card(self, p, r, d):
@@ -2285,23 +2285,23 @@ class CardsView(QWidget):
 
         parts = []   # (texto, color)
         if d.charging:
-            parts.append((tr("⚡ Cargando"), OK))
+            parts.append((tr("âš¡ Cargando"), OK))
         if d.estado == "apagado":
             parts.append((tr("Desconectado"), DIM))
         elif d.estado == "sin_respuesta":
-            parts.append((tr("Inactivo · último valor"), DIM))
+            parts.append((tr("Inactivo Â· Ãºltimo valor"), DIM))
         elif not d.charging and self.history is not None:
             rem = self.history.estimate(d.key or d.name)
             if rem:
                 parts.append((tr("{t} restantes").format(t=fmt_remaining(rem)), DIM))
         if not parts:
-            kind = KIND_LABEL.get(d.kind, tr("Batería"))
+            kind = KIND_LABEL.get(d.kind, tr("BaterÃ­a"))
             if kind != d.name:
                 parts.append((kind, DIM))
         if d.via:
             parts.append((d.via, DIM))
         fm = QFontMetrics(self.f_sub)
-        sep = "  ·  "
+        sep = "  Â·  "
         total = sum(fm.horizontalAdvance(t) for t, _c in parts) + fm.horizontalAdvance(sep) * max(0, len(parts) - 1)
         p.setFont(self.f_sub)
         yy = QRectF(0, r.top() + 34, 0, 20)
@@ -2324,7 +2324,7 @@ class CardsView(QWidget):
 
 
 class HistoryChart(QWidget):
-    """Gráfico de la batería de un dispositivo en las últimas horas/días."""
+    """GrÃ¡fico de la baterÃ­a de un dispositivo en las Ãºltimas horas/dÃ­as."""
 
     def __init__(self):
         super().__init__()
@@ -2380,12 +2380,12 @@ class HistoryChart(QWidget):
         if not visible:
             p.setPen(DIM)
             p.drawText(plot, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                       tr("Todavía no hay datos en este período.\nDejá la app abierta y el gráfico se va armando solo."))
+                       tr("TodavÃ­a no hay datos en este perÃ­odo.\nDejÃ¡ la app abierta y el grÃ¡fico se va armando solo."))
             return
         p.setClipRect(plot.adjusted(-2, -4, 2, 4))
         for a, b in zip(pts, pts[1:]):
             if b[0] - a[0] > HISTORY_GAP_S:
-                continue  # hueco largo (PC apagada, dispositivo apagado): no se une con una línea
+                continue  # hueco largo (PC apagada, dispositivo apagado): no se une con una lÃ­nea
             p.setPen(QPen(OK if b[2] else CYAN, 2.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             p.drawLine(int(X(a[0])), int(Y(a[1])), int(X(b[0])), int(Y(b[1])))
         last = pts[-1]
@@ -2487,7 +2487,7 @@ def hid_report_text():
 
 
 def dark_titlebar(widget):
-    """Barra de título oscura en Windows 10/11 (si no se puede, queda la normal)."""
+    """Barra de tÃ­tulo oscura en Windows 10/11 (si no se puede, queda la normal)."""
     if sys.platform != "win32":
         return
     try:
@@ -2501,7 +2501,7 @@ def dark_titlebar(widget):
 
 
 class DragBar(QWidget):
-    """Cabecera de la ventana sin marco: arrastrándola se mueve la ventana."""
+    """Cabecera de la ventana sin marco: arrastrÃ¡ndola se mueve la ventana."""
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
@@ -2511,7 +2511,7 @@ class DragBar(QWidget):
 
 
 def header_icon(size):
-    """Ícono cuadrado redondeado con una batería cargando, en el color de acento."""
+    """Ãcono cuadrado redondeado con una baterÃ­a cargando, en el color de acento."""
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
@@ -2552,7 +2552,7 @@ class AppWindow(QWidget):
         col.setContentsMargins(18, 16, 18, 8)
         col.setSpacing(14)
 
-        # cabecera: ícono, título y cantidad conectada, chip Pro y botones
+        # cabecera: Ã­cono, tÃ­tulo y cantidad conectada, chip Pro y botones
         head = DragBar()
         hl = QHBoxLayout(head)
         hl.setContentsMargins(0, 0, 0, 0)
@@ -2576,8 +2576,8 @@ class AppWindow(QWidget):
         self.chip.hide()
         hl.addWidget(self.chip)
         for text, name, fn in (("?", "helpbtn", lambda: self._on_nav(4)),
-                               ("↻", "iconbtn", lambda: self.refresh()),
-                               ("✕", "iconbtn", self.hide)):
+                               ("â†»", "iconbtn", lambda: self.refresh()),
+                               ("âœ•", "iconbtn", self.hide)):
             b = QPushButton(text)
             b.setObjectName(name)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2585,14 +2585,14 @@ class AppWindow(QWidget):
             hl.addWidget(b)
         col.addWidget(head)
 
-        # pestañas
+        # pestaÃ±as
         tabs = QFrame()
         tabs.setObjectName("tabs")
         tl = QHBoxLayout(tabs)
         tl.setContentsMargins(4, 4, 4, 4)
         tl.setSpacing(4)
         self.tab_buttons = []
-        for text, page in ((tr("Dispositivos"), 0), (tr("General"), 3), (tr("Diseño"), 2), (tr("Historial"), 1)):
+        for text, page in ((tr("Dispositivos"), 0), (tr("General"), 3), (tr("DiseÃ±o"), 2), (tr("Historial"), 1)):
             b = QPushButton(text)
             b.setObjectName("tab")
             b.setCheckable(True)
@@ -2604,7 +2604,7 @@ class AppWindow(QWidget):
         self.tab_buttons[0].setChecked(True)
         col.addWidget(tabs)
 
-        # páginas (el orden de este arreglo es el índice de la pila)
+        # pÃ¡ginas (el orden de este arreglo es el Ã­ndice de la pila)
         self.stack = QStackedWidget()
         pages = [self._page_devices(),
                  self._page_history(),
@@ -2618,14 +2618,14 @@ class AppWindow(QWidget):
         col.addWidget(self.stack, 1)
 
         foot = QHBoxLayout()
-        ver = QLabel(tr("Versión {v}").format(v=VERSION))
+        ver = QLabel(tr("VersiÃ³n {v}").format(v=VERSION))
         ver.setObjectName("dim")
         foot.addWidget(ver)
         foot.addStretch(1)
         foot.addWidget(QSizeGrip(self))
         col.addLayout(foot)
 
-    # ---- armado de páginas
+    # ---- armado de pÃ¡ginas
     @staticmethod
     def _scrolled(w):
         sc = QScrollArea()
@@ -2654,7 +2654,7 @@ class AppWindow(QWidget):
         l = QVBoxLayout(w)
         l.setContentsMargins(2, 6, 6, 10)
         l.setSpacing(14)
-        if show_title:   # las demás páginas ya tienen su nombre en la pestaña
+        if show_title:   # las demÃ¡s pÃ¡ginas ya tienen su nombre en la pestaÃ±a
             h = QLabel(title)
             h.setObjectName("h1")
             l.addWidget(h)
@@ -2680,16 +2680,16 @@ class AppWindow(QWidget):
         self.hist_dev = QComboBox()
         row.addWidget(self.hist_dev)
         row.addSpacing(10)
-        row.addWidget(QLabel(tr("Período")))
+        row.addWidget(QLabel(tr("PerÃ­odo")))
         self.hist_range = QComboBox()
-        for label, hours in ((tr("Últimas 24 horas"), 24), (tr("Últimos 3 días"), 72), (tr("Últimos 7 días"), 168)):
+        for label, hours in ((tr("Ãšltimas 24 horas"), 24), (tr("Ãšltimos 3 dÃ­as"), 72), (tr("Ãšltimos 7 dÃ­as"), 168)):
             self.hist_range.addItem(label, hours)
         row.addWidget(self.hist_range)
         row.addStretch(1)
         l.addLayout(row)
 
         card, cl = self._card(tr("Tiempo restante estimado"))
-        self.hist_est = QLabel("—")
+        self.hist_est = QLabel("â€”")
         self.hist_est.setObjectName("big")
         self.hist_note = QLabel("")
         self.hist_note.setObjectName("dim")
@@ -2702,7 +2702,7 @@ class AppWindow(QWidget):
         l.addWidget(self.chart, 1)
 
         foot = QHBoxLayout()
-        note = QLabel(tr("El historial se guarda en esta PC (últimos 14 días). En verde: mientras cargaba."))
+        note = QLabel(tr("El historial se guarda en esta PC (Ãºltimos 14 dÃ­as). En verde: mientras cargaba."))
         note.setObjectName("dim")
         note.setWordWrap(True)
         foot.addWidget(note, 1)
@@ -2724,7 +2724,7 @@ class AppWindow(QWidget):
 
     def _page_custom(self):
         w, l = self._page_base(tr("Personalizar"))
-        d = QLabel(tr("Cambiá el nombre, el orden y los avisos de cada dispositivo. "
+        d = QLabel(tr("CambiÃ¡ el nombre, el orden y los avisos de cada dispositivo. "
                    "Los cambios se aplican al instante."))
         d.setWordWrap(True)
         d.setObjectName("dim")
@@ -2759,7 +2759,7 @@ class AppWindow(QWidget):
                 wd.setParent(None)
                 wd.deleteLater()
         if not names:
-            lbl = QLabel(tr("Todavía no se detectó ningún dispositivo."))
+            lbl = QLabel(tr("TodavÃ­a no se detectÃ³ ningÃºn dispositivo."))
             lbl.setObjectName("dim")
             g.addWidget(lbl, 0, 0, 1, 5)
             return
@@ -2774,7 +2774,7 @@ class AppWindow(QWidget):
             al = QHBoxLayout(arrows)
             al.setContentsMargins(0, 0, 0, 0)
             al.setSpacing(4)
-            for text, delta, off in (("▲", -1, r == 1), ("▼", 1, r - 1 == last)):
+            for text, delta, off in (("â–²", -1, r == 1), ("â–¼", 1, r - 1 == last)):
                 b = QPushButton(text)
                 b.setFixedSize(30, 32)
                 b.setStyleSheet("padding: 0;")
@@ -2833,7 +2833,7 @@ class AppWindow(QWidget):
             self.hist_dev.addItem(label, n)
         if current in raw:
             self.hist_dev.setCurrentIndex(self.hist_dev.findData(current))
-        else:  # primera vez: el primer dispositivo que está activo y tiene historial
+        else:  # primera vez: el primer dispositivo que estÃ¡ activo y tiene historial
             pref = next((d.name for d in self._items if d.estado == "ok" and d.name in self.history.data), None)
             if pref:
                 self.hist_dev.setCurrentIndex(self.hist_dev.findData(pref))
@@ -2847,28 +2847,28 @@ class AppWindow(QWidget):
         cur = next((d for d in self._items if d.name == name), None)
         rem = self.history.estimate(name) if name else None
         if not name:
-            self.hist_est.setText("—")
-            self.hist_note.setText(tr("Todavía no hay dispositivos."))
+            self.hist_est.setText("â€”")
+            self.hist_note.setText(tr("TodavÃ­a no hay dispositivos."))
         elif cur is not None and cur.charging:
-            self.hist_est.setText(tr("⚡ Cargando"))
-            self.hist_note.setText(tr("El tiempo restante se calcula cuando el dispositivo está usándose a batería."))
+            self.hist_est.setText(tr("âš¡ Cargando"))
+            self.hist_note.setText(tr("El tiempo restante se calcula cuando el dispositivo estÃ¡ usÃ¡ndose a baterÃ­a."))
         elif cur is not None and cur.estado != "ok":
-            self.hist_est.setText("—")
-            self.hist_note.setText(tr("El dispositivo está apagado o inactivo."))
+            self.hist_est.setText("â€”")
+            self.hist_note.setText(tr("El dispositivo estÃ¡ apagado o inactivo."))
         elif rem:
             self.hist_est.setText(fmt_remaining(rem))
-            self.hist_note.setText(tr("Calculado con cómo bajó la batería en esta última descarga. "
-                                   "Es aproximado: cambia según el uso."))
+            self.hist_note.setText(tr("Calculado con cÃ³mo bajÃ³ la baterÃ­a en esta Ãºltima descarga. "
+                                   "Es aproximado: cambia segÃºn el uso."))
         else:
-            self.hist_est.setText(tr("Calculando…"))
-            self.hist_note.setText(tr("Hace falta que la batería baje un par de puntos con la app abierta "
-                                   "(unos 15 minutos de uso como mínimo)."))
+            self.hist_est.setText(tr("Calculandoâ€¦"))
+            self.hist_note.setText(tr("Hace falta que la baterÃ­a baje un par de puntos con la app abierta "
+                                   "(unos 15 minutos de uso como mÃ­nimo)."))
 
     def _clear_history(self):
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(tr("Borrar historial"))
-        box.setText(tr("¿Borrar todo el historial de batería de todos los dispositivos?"))
+        box.setText(tr("Â¿Borrar todo el historial de baterÃ­a de todos los dispositivos?"))
         yes = box.addButton(tr("Borrar"), QMessageBox.ButtonRole.DestructiveRole)
         no = box.addButton(tr("Cancelar"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(no)
@@ -2883,7 +2883,7 @@ class AppWindow(QWidget):
 
         card, cl = self._card(tr("Pastilla en la barra de tareas"))
         row = QHBoxLayout()
-        row.addWidget(QLabel(tr("Tamaño")))
+        row.addWidget(QLabel(tr("TamaÃ±o")))
         self.zoom = QSlider(Qt.Orientation.Horizontal)
         self.zoom.setRange(50, 200)
         self.zoom.setSingleStep(5)
@@ -2896,14 +2896,14 @@ class AppWindow(QWidget):
         row.addWidget(self.zoom_lbl)
         cl.addLayout(row)
 
-        self.chk_labels = QCheckBox(tr("Mostrar nombres (Mouse, Teclado, Auriculares…)"))
+        self.chk_labels = QCheckBox(tr("Mostrar nombres (Mouse, Teclado, Auricularesâ€¦)"))
         self.chk_auto = QCheckBox(tr("Iniciar con Windows"))
         for chk, act in ((self.chk_labels, labels_action), (self.chk_auto, auto_action)):
             chk.setChecked(act.isChecked())
             chk.toggled.connect(act.setChecked)
             act.toggled.connect(lambda v, c=chk: self._set_checked(c, v))
             cl.addWidget(chk)
-        reset = QPushButton(tr("Volver a la posición inicial"))
+        reset = QPushButton(tr("Volver a la posiciÃ³n inicial"))
         reset.clicked.connect(lambda: self.pill.reset_position())
         cl.addWidget(reset, 0, Qt.AlignmentFlag.AlignLeft)
         l.addWidget(card)
@@ -2916,7 +2916,7 @@ class AppWindow(QWidget):
         card, cl = self._card(tr("Idioma / Language"))
         row = QHBoxLayout()
         self.lang_combo = QComboBox()
-        for label, v in ((tr("Automático (idioma de Windows)"), "auto"), ("Español", "es"), ("English", "en")):
+        for label, v in ((tr("AutomÃ¡tico (idioma de Windows)"), "auto"), ("EspaÃ±ol", "es"), ("English", "en")):
             self.lang_combo.addItem(label, v)
         self.lang_combo.setCurrentIndex(max(0, self.lang_combo.findData(self.pill.cfg.get("lang", "auto"))))
         self.lang_combo.currentIndexChanged.connect(self._on_lang)
@@ -2929,8 +2929,8 @@ class AppWindow(QWidget):
         cl.addWidget(self.lang_note)
         l.addWidget(card)
 
-        card, cl = self._card(tr("Alertas de batería baja"))
-        self.chk_alerts = QCheckBox(tr("Avisarme con una notificación cuando la batería esté baja"))
+        card, cl = self._card(tr("Alertas de baterÃ­a baja"))
+        self.chk_alerts = QCheckBox(tr("Avisarme con una notificaciÃ³n cuando la baterÃ­a estÃ© baja"))
         self.chk_alerts.setChecked(self.alerts.enabled)
         self.chk_alerts.toggled.connect(lambda v: self.alerts.set("alerts_on", bool(v)))
         cl.addWidget(self.chk_alerts)
@@ -2955,7 +2955,7 @@ class AppWindow(QWidget):
         self.sp_low.valueChanged.connect(self._on_low)
         self.sp_crit.valueChanged.connect(self._on_crit)
         test = QPushButton(tr("Probar aviso"))
-        test.clicked.connect(lambda: self.alerts.notify(APP_NAME, tr("Así se ve un aviso de batería baja.")))
+        test.clicked.connect(lambda: self.alerts.notify(APP_NAME, tr("AsÃ­ se ve un aviso de baterÃ­a baja.")))
         cl.addWidget(test, 0, Qt.AlignmentFlag.AlignLeft)
         l.addWidget(card)
 
@@ -2963,7 +2963,7 @@ class AppWindow(QWidget):
         self.upd_label = QLabel()
         self.upd_label.setWordWrap(True)
         cl.addWidget(self.upd_label)
-        self.chk_upd = QCheckBox(tr("Buscar actualizaciones automáticamente"))
+        self.chk_upd = QCheckBox(tr("Buscar actualizaciones automÃ¡ticamente"))
         self.chk_upd.setChecked(self.updater.auto)
         self.chk_upd.toggled.connect(self.updater.set_auto)
         cl.addWidget(self.chk_upd)
@@ -2992,7 +2992,7 @@ class AppWindow(QWidget):
         kr = QHBoxLayout(self.key_row)
         kr.setContentsMargins(0, 0, 0, 0)
         self.key_edit = QLineEdit()
-        self.key_edit.setPlaceholderText(tr("Pegá acá tu clave de licencia"))
+        self.key_edit.setPlaceholderText(tr("PegÃ¡ acÃ¡ tu clave de licencia"))
         self.key_btn = QPushButton(tr("Activar Premium"))
         self.key_btn.setObjectName("primary")
         self.key_btn.clicked.connect(self._on_activate)
@@ -3010,7 +3010,7 @@ class AppWindow(QWidget):
         l.addWidget(card)
 
         card, cl = self._card(tr("Colores y temas"))
-        note = QLabel(tr("Elegí el color de la pastilla y del panel."))
+        note = QLabel(tr("ElegÃ­ el color de la pastilla y del panel."))
         note.setObjectName("dim")
         cl.addWidget(note)
         sw = QHBoxLayout()
@@ -3023,7 +3023,7 @@ class AppWindow(QWidget):
             b.clicked.connect(lambda _c=False, h=hexc: self._set_accent(h))
             sw.addWidget(b)
             self.swatches.append((b, hexc))
-        self.custom_btn = QPushButton(tr("Otro color…"))
+        self.custom_btn = QPushButton(tr("Otro colorâ€¦"))
         self.custom_btn.clicked.connect(self._pick_accent)
         sw.addSpacing(8)
         sw.addWidget(self.custom_btn)
@@ -3032,7 +3032,7 @@ class AppWindow(QWidget):
         l.addWidget(card)
 
         card, cl = self._card(tr("Modo de pastilla"))
-        self.chk_compact = QCheckBox(tr("Modo compacto: solo íconos y porcentaje"))
+        self.chk_compact = QCheckBox(tr("Modo compacto: solo Ã­conos y porcentaje"))
         self.chk_compact.setChecked(bool(self.pill.cfg.get("compact", False)))
         self.chk_compact.toggled.connect(self.pill.set_compact)
         cl.addWidget(self.chk_compact)
@@ -3044,7 +3044,7 @@ class AppWindow(QWidget):
 
     def _sync_update(self):
         u = self.updater
-        text = tr("Versión instalada: {v}").format(v=VERSION)
+        text = tr("VersiÃ³n instalada: {v}").format(v=VERSION)
         if u.status:
             text += "\n" + u.status
         self.upd_label.setText(text)
@@ -3065,20 +3065,20 @@ class AppWindow(QWidget):
         if on:
             exp = pr.info.get("vence")
             dias = max(0, int((exp - time.time()) // 86400)) if exp else None
-            self.chip.setText("Pro" + (f" · {dias} d" if dias is not None else ""))
+            self.chip.setText("Pro" + (f" Â· {dias} d" if dias is not None else ""))
         self.chip.setVisible(bool(on))
         if on:
             name, exp = pr.info.get("nombre") or "", pr.info.get("vence")
-            txt = tr("Licencia activa") + (f" · {name}" if name else "")
+            txt = tr("Licencia activa") + (f" Â· {name}" if name else "")
             if exp:
-                txt += " · " + tr("vence el {d}").format(d=time.strftime("%d/%m/%Y", time.localtime(exp)))
-            self.prem_badge.setText(tr("PREMIUM · ACTIVO"))
+                txt += " Â· " + tr("vence el {d}").format(d=time.strftime("%d/%m/%Y", time.localtime(exp)))
+            self.prem_badge.setText(tr("PREMIUM Â· ACTIVO"))
             self.prem_desc.setText(txt)
         else:
             self.prem_badge.setText("PREMIUM")
-            self.prem_desc.setText(tr("Tu licencia venció. Pegá una clave nueva para seguir usando Premium.")
+            self.prem_desc.setText(tr("Tu licencia venciÃ³. PegÃ¡ una clave nueva para seguir usando Premium.")
                                    if pr.reason == "vencida" else
-                                   tr("Colores y temas y modo compacto. Pegá tu clave de licencia para activarlo."))
+                                   tr("Colores y temas y modo compacto. PegÃ¡ tu clave de licencia para activarlo."))
         self.key_row.setVisible(not on)
         self.remove_btn.setVisible(on)
         tip = "" if on else tr("Requiere Premium")
@@ -3120,23 +3120,23 @@ class AppWindow(QWidget):
         ok, res = self.pill.premium.activate(self.key_edit.text())
         if ok:
             self.key_edit.clear()
-            self.key_msg.setText(tr("¡Premium activado! Gracias."))
+            self.key_msg.setText(tr("Â¡Premium activado! Gracias."))
             self._apply_accent(self.pill.cfg.get("accent"))
             self.pill.place()
             self.pill.update()
         else:
             self.key_msg.setText({
-                "sin_config": tr("Esta versión todavía no tiene licencias configuradas."),
-                "formato": tr("La clave no es válida. Copiala completa, tal cual te la mandaron."),
-                "firma": tr("La clave no es válida."),
-                "vencida": tr("La clave venció."),
-            }.get(res, tr("La clave no es válida.")))
+                "sin_config": tr("Esta versiÃ³n todavÃ­a no tiene licencias configuradas."),
+                "formato": tr("La clave no es vÃ¡lida. Copiala completa, tal cual te la mandaron."),
+                "firma": tr("La clave no es vÃ¡lida."),
+                "vencida": tr("La clave venciÃ³."),
+            }.get(res, tr("La clave no es vÃ¡lida.")))
         self._sync_premium()
 
     def _on_remove_license(self):
         self.pill.premium.remove()
         self.key_msg.setText("")
-        self._apply_accent(None)   # vuelve el color clásico; compacto y juegos quedan sin efecto
+        self._apply_accent(None)   # vuelve el color clÃ¡sico; compacto y juegos quedan sin efecto
         self.pill.place()
         self.pill.update()
         self._sync_premium()
@@ -3164,9 +3164,9 @@ class AppWindow(QWidget):
         cl.addLayout(row)
         l.addWidget(card)
 
-        card, cl = self._card(tr("Diagnóstico"))
-        d = QLabel(tr("Si un dispositivo no aparece o muestra un valor raro, copiá estos datos "
-                   "y mandáselos a quien te ayuda a agregarlo."))
+        card, cl = self._card(tr("DiagnÃ³stico"))
+        d = QLabel(tr("Si un dispositivo no aparece o muestra un valor raro, copiÃ¡ estos datos "
+                   "y mandÃ¡selos a quien te ayuda a agregarlo."))
         d.setWordWrap(True)
         d.setObjectName("dim")
         cl.addWidget(d)
@@ -3196,8 +3196,8 @@ class AppWindow(QWidget):
     def _on_lang(self, _i):
         self.pill.cfg["lang"] = self.lang_combo.currentData()
         save_cfg(self.pill.cfg)
-        # se muestra en los dos idiomas: la persona recién lo ve en el nuevo cuando reabre la app
-        self.lang_note.setText("Se aplica al volver a abrir la app (Salir desde el ícono de la bandeja).  ·  "
+        # se muestra en los dos idiomas: la persona reciÃ©n lo ve en el nuevo cuando reabre la app
+        self.lang_note.setText("Se aplica al volver a abrir la app (Salir desde el Ã­cono de la bandeja).  Â·  "
                                "Applies the next time you open the app (Quit from the tray icon).")
 
     def _on_low(self, v):
@@ -3231,7 +3231,7 @@ class AppWindow(QWidget):
     def _copy_devices(self):
         text = hid_report_text()
         QApplication.clipboard().setText(text)
-        self.diag_lbl.setText(tr("Copiado al portapapeles ({n} líneas). Pegalo donde lo necesites.").format(n=len(text.splitlines())))
+        self.diag_lbl.setText(tr("Copiado al portapapeles ({n} lÃ­neas). Pegalo donde lo necesites.").format(n=len(text.splitlines())))
 
     def _open_log(self):
         f = CFG_PATH.parent / "errores.log"
@@ -3255,7 +3255,7 @@ class AppWindow(QWidget):
         self._update_head()
         if self.isVisible():
             self.cards.set_items(self.prefs.view(self._items))
-            self.updated.setText(tr("Actualizado {t}  ·  cada {n} s").format(t=time.strftime("%H:%M:%S"), n=REFRESH_MS // 1000))
+            self.updated.setText(tr("Actualizado {t}  Â·  cada {n} s").format(t=time.strftime("%H:%M:%S"), n=REFRESH_MS // 1000))
             if self.stack.currentWidget() is self._history_page:
                 self._refresh_history()
             elif self.stack.currentWidget() is self._custom_page:
@@ -3350,11 +3350,11 @@ def main():
         info = updater.info
         act_upd.setVisible(info is not None)
         if info:
-            act_upd.setText(tr("⬆ Instalar actualización {v}").format(v="v" + info["version"]))
+            act_upd.setText(tr("â¬† Instalar actualizaciÃ³n {v}").format(v="v" + info["version"]))
             act_upd.setEnabled(not updater.busy)
 
     updater.changed.connect(sync_upd_action)
-    menu.addAction(tr("Abrir panel rápido"), lambda: panel.show_near(pill))
+    menu.addAction(tr("Abrir panel rÃ¡pido"), lambda: panel.show_near(pill))
     menu.addAction(tr("Actualizar ahora"), refresh)
 
     def open_profiles_folder():
@@ -3372,12 +3372,12 @@ def main():
     def reportar_dispositivo():
         QApplication.clipboard().setText(diagnostico.informe(VERSION, CFG_PATH.parent))
         webbrowser.open(f"https://github.com/{actualizador.REPO}/issues/new?title=Dispositivo+que+no+aparece")
-        tray.showMessage(APP_NAME, tr("Se copió el informe. Pegalo con Ctrl+V en la página que se abrió, escribí el modelo y envialo."))
+        tray.showMessage(APP_NAME, tr("Se copiÃ³ el informe. Pegalo con Ctrl+V en la pÃ¡gina que se abriÃ³, escribÃ­ el modelo y envialo."))
 
     menu.addAction(tr("Mi dispositivo no aparece"), reportar_dispositivo)
 
-    # --- submenú Tamaño
-    size_menu = menu.addMenu(tr("Tamaño"))
+    # --- submenÃº TamaÃ±o
+    size_menu = menu.addMenu(tr("TamaÃ±o"))
     group = QActionGroup(size_menu)
     group.setExclusive(True)
     zoom_actions = []
@@ -3399,7 +3399,7 @@ def main():
     labels.setChecked(pill.show_labels)
     labels.toggled.connect(pill.set_labels)
 
-    menu.addAction(tr("Volver a la posición inicial"), pill.reset_position)
+    menu.addAction(tr("Volver a la posiciÃ³n inicial"), pill.reset_position)
     auto = menu.addAction(tr("Iniciar con Windows"))
     auto.setCheckable(True)
     auto.setChecked(autostart_enabled())
@@ -3417,8 +3417,8 @@ def main():
     bus.updated.connect(win.set_items)
 
     tray = QSystemTrayIcon(tray_icon(), app)
-    tray.setToolTip(tr("Batería de dispositivos"))
-    # menú corto: lo que se oculta acá ya está en la ventana (Ajustes y Ayuda)
+    tray.setToolTip(tr("BaterÃ­a de dispositivos"))
+    # menÃº corto: lo que se oculta acÃ¡ ya estÃ¡ en la ventana (Ajustes y Ayuda)
     esenciales = {tr("Abrir app"), tr("Mi dispositivo no aparece"), tr("Salir")}
     for a in menu.actions():
         if a is not act_upd and not a.isSeparator() and a.text() not in esenciales:
@@ -3435,11 +3435,11 @@ def main():
 
     updater.found.connect(lambda info: tray.showMessage(
         APP_NAME,
-        tr("Hay una versión nueva ({v}). Instalala desde el menú de la bandeja o desde Ajustes.").format(v="v" + info["version"]),
+        tr("Hay una versiÃ³n nueva ({v}). Instalala desde el menÃº de la bandeja o desde Ajustes.").format(v="v" + info["version"]),
         QSystemTrayIcon.MessageIcon.Information, 10000))
     prev = pill.cfg.get("last_version")
     if prev and prev != VERSION:   # la app se acaba de actualizar
-        tray.showMessage(APP_NAME, tr("BateryPeek se actualizó a la versión {v}.").format(v=VERSION),
+        tray.showMessage(APP_NAME, tr("BateryPeek se actualizÃ³ a la versiÃ³n {v}.").format(v=VERSION),
                          QSystemTrayIcon.MessageIcon.Information, 6000)
     if prev != VERSION:
         pill.cfg["last_version"] = VERSION
@@ -3453,11 +3453,11 @@ def main():
     keepalive.timeout.connect(pill.keep_on_top)
     keepalive.start(1500)
 
-    sigue = QTimer()   # sigue a la barra de tareas (se mueve, se oculta, cambia de tamaño)
+    sigue = QTimer()   # sigue a la barra de tareas (se mueve, se oculta, cambia de tamaÃ±o)
     sigue.timeout.connect(pill.follow)
     sigue.start(150)
 
-    if not demo:   # busca al iniciar y después cada 6 horas (si no lo apagaste en Ajustes)
+    if not demo:   # busca al iniciar y despuÃ©s cada 6 horas (si no lo apagaste en Ajustes)
         QTimer.singleShot(15_000, lambda: updater.auto and updater.check())
         perfiles_online.iniciar(actualizador.REPO, CFG_PATH.parent / "perfiles_en_linea", validate_profile, log,
                                 reload_profiles, lambda: updater.auto)
