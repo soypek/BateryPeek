@@ -314,7 +314,7 @@ EN.update({"‹  Volver": "‹  Back", "Cargando": "Charging", "Carga completa":
            "{t} para llenarse": "{t} until full", "Mínimo {a}%  ·  Máximo {b}%  ·  Cargas: {c}": "Min {a}%  ·  Max {b}%  ·  Charges: {c}",
            "¿Borrar el historial de este dispositivo?": "Delete this device's history?"})
 
-VERSION = "1.16.1"
+VERSION = "1.16.2"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -631,6 +631,11 @@ def get_profiles():
                         found.pop(f.stem, None)
                         continue
                     validate_profile(p)
+                    # un perfil bajado más viejo no tiene que borrar la detección por cable
+                    previo = found.get(f.stem, {})
+                    for k in ("pid_cable", "nivel_al_cargar"):
+                        if k in previo:
+                            p.setdefault(k, previo[k])
                     found[f.stem] = p
                 except Exception as e:
                     log(f"perfil {f.name}: {e}")
@@ -820,8 +825,14 @@ def read_hid():
         log(f"enumerate: {e}")
         return []
     now = time.monotonic()
-    due = []
+    due, por_cable = [], []
     for pid_, p in get_profiles().items():
+        # con el cable puesto algunos equipos aparecen con otro PID y el dongle deja de contestar
+        cable = p.get("pid_cable")
+        if cable and any(d["vendor_id"] == _int(p["vid"]) and d["product_id"] == _int(cable) for d in devices):
+            por_cable.append(Dev(p["nombre"], p["tipo"], None, True, "ok"))
+            _next_try.pop(pid_, None)
+            continue
         if now < _next_try.get(pid_, 0):
             continue
         vid, pids = _int(p["vid"]), set(profile_pids(p))
@@ -829,7 +840,7 @@ def read_hid():
         if cands:  # si el dongle no está conectado, no hay nada que hacer
             due.append((pid_, p, cands))
     if not due:
-        return []
+        return por_cable
 
     def work(item):
         _, p, cands = item
@@ -842,7 +853,7 @@ def read_hid():
     # en paralelo: un dispositivo dormido que tarda en contestar no frena a los demás
     with ThreadPoolExecutor(max_workers=len(due)) as ex:
         results = list(ex.map(work, due))
-    out = []
+    out = por_cable
     for (pid_, _, _), r in zip(due, results):
         if r:
             out.append(r)

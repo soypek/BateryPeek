@@ -3,6 +3,8 @@
   "tipo": "mouse",
   "vid": "0x373B",
   "pid": "0x1216",
+  "pid_cable": "0x1263",
+  "nivel_al_cargar": "ultimo",
   "interfaz": 2,
   "usage_pages": ["0xFF05"],
   "report_size": 64,
