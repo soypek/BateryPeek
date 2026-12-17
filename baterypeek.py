@@ -35,6 +35,7 @@ import barra
 import diagnostico
 import especiales
 import joysticks
+import perfiles_online
 import licencia
 from PyQt6.QtCore import QLocale, QObject, QRect, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (QActionGroup, QColor, QFont, QFontMetrics, QIcon,
@@ -249,7 +250,7 @@ def tr(text):
     return EN.get(text, text) if LANG == "en" else text
 
 
-VERSION = "1.10.0"
+VERSION = "1.11.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -442,7 +443,7 @@ def base_dir():
 
 
 def profile_dirs():
-    return [base_dir() / "perfiles", CFG_PATH.parent / "perfiles"]
+    return [base_dir() / "perfiles", CFG_PATH.parent / "perfiles_en_linea", CFG_PATH.parent / "perfiles"]
 
 
 def profile_pids(p):
@@ -3118,6 +3119,8 @@ def main():
 
     if not demo:   # busca al iniciar y después cada 6 horas (si no lo apagaste en Ajustes)
         QTimer.singleShot(15_000, lambda: updater.auto and updater.check())
+        perfiles_online.iniciar(actualizador.REPO, CFG_PATH.parent / "perfiles_en_linea", validate_profile, log,
+                                reload_profiles, lambda: updater.auto)
         upd_timer = QTimer()
         upd_timer.timeout.connect(lambda: updater.auto and updater.due() and updater.check())
         upd_timer.start(30 * 60 * 1000)
