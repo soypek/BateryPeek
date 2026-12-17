@@ -32,6 +32,7 @@ from pathlib import Path
 
 import actualizador
 import barra
+import diagnostico
 import especiales
 import licencia
 from PyQt6.QtCore import QLocale, QObject, QRect, QRectF, Qt, QTimer, pyqtSignal
@@ -203,6 +204,8 @@ EN = {
     'Cada dispositivo 2,4 GHz se define con un archivo en la carpeta de perfiles.': 'Each 2.4 GHz device is defined by a file in the profiles folder.',
     'Abrir carpeta de perfiles': 'Open profiles folder',
     'Recargar perfiles': 'Reload profiles',
+    'Mi dispositivo no aparece': 'My device is not showing',
+    'Se copió el informe. Pegalo con Ctrl+V en la página que se abrió, escribí el modelo y envialo.': 'Report copied. Paste it with Ctrl+V in the page that opened, add the model and submit it.',
     'Diagnóstico': 'Diagnostics',
     'Si un dispositivo no aparece o muestra un valor raro, copiá estos datos y mandáselos a quien te ayuda a agregarlo.': 'If a device does not show up or shows a strange value, copy this data and send it to whoever is helping you add it.',
     'Copiar lista de dispositivos USB': 'Copy USB device list',
@@ -245,7 +248,7 @@ def tr(text):
     return EN.get(text, text) if LANG == "en" else text
 
 
-VERSION = "1.8.1"
+VERSION = "1.9.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -3028,6 +3031,13 @@ def main():
 
     menu.addAction(tr("Abrir carpeta de perfiles"), open_profiles_folder)
     menu.addAction(tr("Recargar perfiles"), lambda: (reload_profiles(), refresh()))
+
+    def reportar_dispositivo():
+        QApplication.clipboard().setText(diagnostico.informe(VERSION, CFG_PATH.parent))
+        webbrowser.open(f"https://github.com/{actualizador.REPO}/issues/new?title=Dispositivo+que+no+aparece")
+        tray.showMessage(APP_NAME, tr("Se copió el informe. Pegalo con Ctrl+V en la página que se abrió, escribí el modelo y envialo."))
+
+    menu.addAction(tr("Mi dispositivo no aparece"), reportar_dispositivo)
 
     # --- submenú Tamaño
     size_menu = menu.addMenu(tr("Tamaño"))
