@@ -19,6 +19,8 @@ y se desinstala desde "Aplicaciones" de Windows.
 - Funciona con la barra **abajo, arriba, a la izquierda o a la derecha** (en los costados se dibuja en columna).
 - Si tenés la barra con **ocultar automáticamente**, la pastilla se esconde con ella y reaparece cuando la barra se muestra.
 - Solo acompaña a la barra principal (la del monitor principal).
+- Es **rectangular** y tiene una **luz** (resplandor y línea brillante del lado del borde de la pantalla) que se adapta sola al tamaño de la pastilla y al tema claro u oscuro de la barra de Windows.
+- Se puede **arrastrar** a lo largo del espacio libre de la barra: nunca tapa los íconos de las apps ni la bandeja, y si el espacio se achica, la pastilla también.
 
 Windows puede mostrar "Windows protegió tu PC" porque el programa todavía no está firmado:
 "Más información" > "Ejecutar de todas formas".
