@@ -314,7 +314,9 @@ EN.update({"‹  Volver": "‹  Back", "Cargando": "Charging", "Carga completa":
            "{t} para llenarse": "{t} until full", "Mínimo {a}%  ·  Máximo {b}%  ·  Cargas: {c}": "Min {a}%  ·  Max {b}%  ·  Charges: {c}",
            "¿Borrar el historial de este dispositivo?": "Delete this device's history?"})
 
-VERSION = "1.16.2"
+EN.update({"↻ Buscar actualización": "↻ Check for updates", "⬆ Instalar {v}": "⬆ Install {v}", "Buscando…": "Checking…"})
+
+VERSION = "1.17.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -813,6 +815,9 @@ def read_profile(hid, p, candidates):
     return None
 
 
+_cable_logged = set()
+
+
 def read_hid():
     try:
         import hid
@@ -830,6 +835,9 @@ def read_hid():
         # con el cable puesto algunos equipos aparecen con otro PID y el dongle deja de contestar
         cable = p.get("pid_cable")
         if cable and any(d["vendor_id"] == _int(p["vid"]) and d["product_id"] == _int(cable) for d in devices):
+            if p["nombre"] not in _cable_logged:
+                _cable_logged.add(p["nombre"])
+                log(f"{p['nombre']}: cable detectado")
             por_cable.append(Dev(p["nombre"], p["tipo"], None, True, "ok"))
             _next_try.pop(pid_, None)
             continue
@@ -1378,7 +1386,7 @@ class Pill(QWidget):
     MIN_EFF, MARGEN = 0.6, 4   # escala mínima antes de mostrar '+N'; margen contra los bordes
     ZONA_MIN, ESPERA_APPS_S = 90, 6   # hueco mínimo a la izquierda de las apps; segundos esperando leer los íconos
     BAT_W = 28   # ancho de la batería dibujada
-    RADIO = 8   # esquinas: rectangular, con las puntas apenas redondeadas
+    RADIO = 18   # esquinas: rectangular, con las puntas apenas redondeadas
 
     def __init__(self):
         super().__init__()
@@ -1545,7 +1553,7 @@ class Pill(QWidget):
     def _block_w(self, d):
         tw = QFontMetrics(self.font_main).horizontalAdvance("100%")
         label = 0 if self._m_compact else self._label_w(d.kind)
-        return 20 + 6 + label + self.BAT_W + 6 + tw
+        return 26 + 8 + label + tw
 
     def _ancho(self, items, modo):
         """Ancho lógico (horizontal) con esos dispositivos. modo: full (con nombre), short, compact."""
@@ -1911,8 +1919,8 @@ class Pill(QWidget):
                 sx = x - self.GAP / 2
                 p.drawLine(int(sx), int(cy - 9), int(sx), int(cy + 9))
             p.setOpacity((1.0 if d.estado == "ok" else 0.45) * op)  # apagado / inactivo: atenuado
-            draw_kind_icon(p, d.kind, QRectF(x, cy - 9, 20, 18), CYAN)
-            x += 26
+            draw_ring(p, QRectF(x, cy - 13, 26, 26), d)
+            x += 34
             if self._m_labels:
                 lw = self._label_w(d.kind)
                 p.setFont(self.font_label)
@@ -1922,11 +1930,9 @@ class Pill(QWidget):
                            KIND_LABEL.get(d.kind, tr("Batería")))
                 x += lw
             col = level_color(d.level)
-            draw_battery(p, QRectF(x, cy - 6.5, self.BAT_W, 13), d.level, d.charging, col,
-                         col if d.level is not None else DIM)
-            x += self.BAT_W + 6
+            col = OK if d.charging else level_color(d.level)
             p.setFont(self.font_main)
-            p.setPen(col if d.level is not None and d.level <= 30 else TEXT)
+            p.setPen(col if d.charging or (d.level is not None and d.level <= 30) else TEXT)
             p.drawText(QRectF(x, 0, tw, LH),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, level_text(d))
             x += tw + self.GAP
@@ -1966,9 +1972,7 @@ class Pill(QWidget):
                 p.drawLine(int(LW / 2 - 9), sy, int(LW / 2 + 9), sy)
             p.setOpacity((1.0 if d.estado == "ok" else 0.45) * op)
             col = level_color(d.level)
-            draw_kind_icon(p, d.kind, QRectF(LW / 2 - 8, y, 16, 16), CYAN)
-            draw_battery(p, QRectF(LW / 2 - 15, y + 19, 30, 12), d.level, d.charging, col,
-                         col if d.level is not None else DIM)
+            draw_ring(p, QRectF(LW / 2 - 15, y + 1, 30, 30), d)
             p.setFont(self.font_main)
             p.setPen(col if d.level is not None and d.level <= 30 else TEXT)
             p.drawText(QRectF(0, y + 33, LW, 18), Qt.AlignmentFlag.AlignCenter, level_text(d))
@@ -2331,6 +2335,32 @@ class AlertManager:
                 self.notify(tr("Batería baja"), f"{self._label(d.name)}: {d.level}%.")
 
 
+def draw_ring(p, r, d):
+    """Anillo de nivel con el ícono adentro; si carga, destello que gira y rayito."""
+    p.save()
+    t = time.time()
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(QColor(255, 255, 255, 35), 3))
+    p.drawEllipse(r)
+    col = OK if d.charging else level_color(d.level)
+    if d.level is not None:
+        p.setPen(QPen(col, 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawArc(r, 90 * 16, int(-d.level * 3.6 * 16))
+    if d.charging:
+        p.setPen(QPen(QColor(255, 255, 255, 220), 2.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawArc(r, int(-t * 260 % 360) * 16, 50 * 16)
+    m = r.width() * 0.25
+    draw_kind_icon(p, d.kind, r.adjusted(m, m, -m, -m), CYAN)
+    if d.charging:
+        b = QRectF(r.right() - 8, r.bottom() - 9, 11, 11)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(OK)
+        p.drawEllipse(b)
+        p.setBrush(QColor("#0f0e15"))
+        p.drawPath(bolt_path(b.adjusted(3, 2, -3, -2)))
+    p.restore()
+
+
 def draw_battery(p, r, level, charging, color, outline=None):
     """Batería dibujada: contorno, relleno según el nivel y rayito si está cargando."""
     p.save()
@@ -2443,7 +2473,8 @@ class CardsView(QWidget):
         self.setMouseTracking(True)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
-        self._timer.start(50)
+        self._timer.start(30)
+        self._t_show, self._a = time.time(), 1.0
         self._fit()
 
     @staticmethod
@@ -2553,7 +2584,15 @@ class CardsView(QWidget):
                 p.drawText(QRectF(0, y, W, h), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
                            tr("No se encontró ningún dispositivo.\nEncendelo, o revisá la pestaña Ayuda."))
             elif kind == "card":
-                self._paint_card(p, QRectF(self.PAD, y, W - 2 * self.PAD, h), data, idx == self._hover)
+                x = max(0.0, min(1.0, (time.time() - self._t_show - idx * 0.08) / 0.55))
+                self._a = 1 - (1 - x) ** 3
+                r = QRectF(self.PAD, y, W - 2 * self.PAD, h)
+                if idx != self._hover:
+                    r.adjust(3, 2, -3, -2)
+                p.save()
+                p.translate((1 - self._a) * W, 0)
+                self._paint_card(p, r, data, idx == self._hover)
+                p.restore()
             elif kind == "toggle":
                 _k, text, abierto = data
                 p.setFont(self.f_tog)
@@ -2593,7 +2632,10 @@ class CardsView(QWidget):
         p.drawEllipse(ring)
         if d.level is not None:
             p.setPen(QPen(OK if d.charging else col, 5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawArc(ring, 90 * 16, int(-d.level * 3.6 * 16))
+            p.drawArc(ring, 90 * 16, int(-d.level * 3.6 * 16 * self._a))
+            if d.level <= 15 and not d.charging:
+                p.setPen(QPen(QColor(248, 113, 113, int(60 + 60 * math.sin(t * 5))), 10))
+                p.drawEllipse(ring)
         if d.charging:   # destello que gira y rayito
             p.setPen(QPen(QColor(255, 255, 255, 210), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             p.drawArc(ring, int(-t * 220 % 360) * 16, 34 * 16)
@@ -2637,8 +2679,14 @@ class CardsView(QWidget):
                    QFontMetrics(self.f_sub).elidedText(sub_, Qt.TextElideMode.ElideRight, avail))
         p.setOpacity(1.0)
 
+    def showEvent(self, e):
+        self._t_show = time.time()
+        super().showEvent(e)
+
     def _tick(self):
-        if self.isVisible() and any(d.charging for d in self.items):
+        entrando = time.time() - self._t_show < 1.4
+        bajo = any(d.level is not None and d.level <= 15 for d in self.items)
+        if self.isVisible() and (entrando or bajo or any(d.charging for d in self.items)):
             self.update()
 
 
@@ -3011,8 +3059,8 @@ class AppWindow(QWidget):
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(tray_icon())
         self.setStyleSheet(build_qss())
-        self.resize(500, 690)
-        self.setMinimumSize(440, 520)
+        self.resize(580, 780)
+        self.setMinimumSize(500, 600)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -3093,7 +3141,15 @@ class AppWindow(QWidget):
         ver.setObjectName("dim")
         foot.addWidget(ver)
         foot.addStretch(1)
+        self.foot_ver = ver
+        self.foot_upd = QPushButton(tr("↻ Buscar actualización"))
+        self.foot_upd.setObjectName("primary")
+        self.foot_upd.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.foot_upd.clicked.connect(lambda _c=False: self.upd_install.click() if self.updater.info
+                                      else self.updater.check(manual=True))
+        foot.addWidget(self.foot_upd)
         foot.addWidget(QSizeGrip(self))
+        self._sync_update()
         col.addLayout(foot)
 
     # ---- armado de páginas
@@ -3643,6 +3699,14 @@ class AppWindow(QWidget):
         if u.status:
             text += "\n" + u.status
         self.upd_label.setText(text)
+        if not hasattr(self, "foot_upd"):
+            return   # el pie se arma después de las páginas
+        self.foot_ver.setText(tr("Versión {v}").format(v=VERSION) + (f"  ·  {u.status}" if u.status else ""))
+        self.foot_ver.setWordWrap(True)
+        self.foot_upd.setEnabled(not u.busy)
+        self.foot_upd.setText(tr("Buscando…") if u.busy else
+                              tr("⬆ Instalar {v}").format(v="v" + u.info["version"]) if u.info else
+                              tr("↻ Buscar actualización"))
         self.upd_check.setEnabled(not u.busy)
         info = u.info
         self.upd_install.setVisible(info is not None)
@@ -3921,7 +3985,7 @@ def main():
         panel.set_items(shown)
 
     bus.updated.connect(show_items)
-    pill.clicked.connect(lambda: panel.toggle_near(pill))
+    pill.clicked.connect(lambda: open_app())
 
     busy = {"on": False}
 
@@ -4034,7 +4098,7 @@ def main():
                 panel.update()
     anim = QTimer(app)
     anim.timeout.connect(animar_carga)
-    anim.start(80)
+    anim.start(33)
     pill.on_zoom_changed = lambda z: (mark_zoom(z), win.sync_zoom(z))
     bus.updated.connect(win.set_items)
 
