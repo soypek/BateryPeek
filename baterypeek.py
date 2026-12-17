@@ -21,6 +21,7 @@ Importante: cerrá ATK Hub mientras usás esto, para que no se pisen al hablar c
 """
 import json
 import os
+import shutil
 from collections import namedtuple
 import subprocess
 import sys
@@ -38,12 +39,13 @@ import especiales
 import joysticks
 import perfiles_online
 import licencia
-from PyQt6.QtCore import QLocale, QObject, QRect, QRectF, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import (QActionGroup, QColor, QFont, QFontMetrics, QIcon,
+from PyQt6.QtCore import QLocale, QObject, QPointF, QRect, QRectF, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import (QActionGroup, QBrush, QColor, QFont, QFontMetrics, QIcon, QLinearGradient,
                          QPainter, QPainterPath, QPen, QPixmap)
-from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QFrame, QGridLayout,
+from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog,
+                             QFrame, QGridLayout, QListWidget, QListWidgetItem,
                              QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton,
-                             QScrollArea, QSlider, QSpinBox, QStackedWidget, QSystemTrayIcon,
+                             QScrollArea, QSizeGrip, QSlider, QSpinBox, QStackedWidget, QSystemTrayIcon,
                              QVBoxLayout, QWidget)
 
 # ---------------------------------------------------------------- nombre y datos
@@ -245,6 +247,36 @@ EN = {
     '⬆ Instalar actualización {v}': '⬆ Install update {v}',
     'Hay una versión nueva ({v}). Instalala desde el menú de la bandeja o desde Ajustes.': 'A new version ({v}) is available. Install it from the tray menu or from Settings.',
     'BateryPeek se actualizó a la versión {v}.': 'BateryPeek was updated to version {v}.',
+    'CONECTADOS': 'CONNECTED',
+    'Agregar dispositivo': 'Add device',
+    'Agregar dispositivo  ›': 'Add device  ›',
+    'Agregar dispositivo…': 'Add device…',
+    'Mostrar todos los dispositivos USB': 'Show all USB devices',
+    'Nombre': 'Name',
+    'Marca y modelo': 'Brand and model',
+    'Importar un perfil (.json)…': 'Import a profile (.json)…',
+    'Pedir que lo agreguen': 'Ask for it to be added',
+    'Cerrar': 'Close',
+    'Elegí un perfil': 'Choose a profile',
+    'ya tiene perfil': 'already has a profile',
+    'Dispositivo sin nombre': 'Unnamed device',
+    'Teclado': 'Keyboard',
+    'Otro': 'Other',
+    'Elegí el dispositivo de la lista o escribí su nombre.': 'Pick the device from the list or type its name.',
+    'No se pudo importar: {e}': 'Could not import: {e}',
+    'Listo: {n} quedó agregado. Si el dispositivo está encendido, aparece en unos segundos.': 'Done: {n} was added. If the device is on, it will show up in a few seconds.',
+    'Se copió el informe. Pegalo con Ctrl+V en la página que se abrió y envialo.': 'Report copied. Paste it with Ctrl+V on the page that opened and send it.',
+    'Elegí tu dispositivo de la lista. Aparecen los que tienen una parte de fabricante, que es donde suele estar la batería. Los Bluetooth se muestran solos cuando Windows informa su batería.': 'Pick your device from the list. It shows those with a vendor part, where the battery usually is. Bluetooth devices appear on their own when Windows reports their battery.',
+    'No se encontró ningún dispositivo con parte de fabricante. Probá con "Mostrar todos" o encendelo y movelo para que despierte.': 'No device with a vendor part was found. Try "Show all", or turn it on and move it to wake it up.',
+    'Desconectados ({n})': 'Disconnected ({n})',
+    '¿No aparece algún dispositivo?': "Can't see a device?",
+    'Desconectado': 'Disconnected',
+    '1 dispositivo conectado': '1 device connected',
+    '{n} dispositivos conectados': '{n} devices connected',
+    'General': 'General',
+    'Diseño': 'Design',
+    'Abrir Ayuda  ›': 'Open Help  ›',
+    'Encendé el dispositivo y movelo o tocá una tecla para que despierte. Los de 2,4 GHz necesitan un perfil en la carpeta de perfiles; los Bluetooth tienen que estar emparejados en Windows.': 'Turn the device on and move it or press a key to wake it. 2.4 GHz devices need a profile in the profiles folder; Bluetooth ones must be paired in Windows.',
 }
 
 
@@ -252,7 +284,7 @@ def tr(text):
     return EN.get(text, text) if LANG == "en" else text
 
 
-VERSION = "1.13.0"
+VERSION = "1.14.1"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -315,7 +347,7 @@ def level_color(level):
 # Un dispositivo con su estado. estado: "ok" | "apagado" (el dispositivo informa que está apagado)
 # | "sin_respuesta" (no contesta; se muestra el último valor).
 # key: nombre original que informa el dispositivo (name puede ser el apodo que eligió la persona).
-Dev = namedtuple("Dev", "name kind level charging estado key", defaults=(False, "ok", None))
+Dev = namedtuple("Dev", "name kind level charging estado key via", defaults=(False, "ok", None, None))
 
 
 def level_text(d):
@@ -808,8 +840,12 @@ def collect(demo=False):
     seen, result = set(), []
     # los Logitech que ya tienen perfil .json no se leen dos veces
     con_perfil = {pid for p in get_profiles().values() if _int(p["vid"]) == especiales.LOGI for pid in profile_pids(p)}
-    for item in bluetooth_cached() + read_hid() + especiales.leer(con_perfil, log) + joysticks.leer(log):
+    fuentes = ([(i, "Bluetooth") for i in bluetooth_cached()] + [(i, "2.4 GHz") for i in read_hid()]
+               + [(i, None) for i in especiales.leer(con_perfil, log)] + [(i, None) for i in joysticks.leer(log)])
+    for item, via in fuentes:
         d = Dev(*item)
+        if via and d.via is None:
+            d = d._replace(via=via)
         if d.name in seen:
             continue
         seen.add(d.name)
@@ -1267,6 +1303,8 @@ class Pill(QWidget):
     LH = 36  # alto "lógico" de la pastilla (antes de aplicar el zoom)
     LW_V, PAD_V, GAP_V, BLOCK_V = 56, 8, 8, 42   # barra vertical (izquierda/derecha): una columna
     MIN_EFF, MARGEN = 0.6, 4   # escala mínima antes de mostrar '+N'; margen contra los bordes
+    ZONA_MIN, ESPERA_APPS_S = 90, 6   # hueco mínimo a la izquierda de las apps; segundos esperando leer los íconos
+    RADIO = 8   # esquinas: rectangular, con las puntas apenas redondeadas
 
     def __init__(self):
         super().__init__()
@@ -1300,6 +1338,12 @@ class Pill(QWidget):
         self.on_zoom_changed = None  # lo usa el menú para marcar la opción
         self._drag = None
         self._free_moved = False
+        self._zona = self.cfg.get("zona", "der")   # hueco donde vive: derecha (junto a la bandeja) o izquierda de las apps
+        self._zona_ef = "der"
+        self._esperando = False
+        self._t0 = time.monotonic()
+        self._borde = "bottom"      # de qué lado de la pantalla está la barra (ahí va la luz)
+        self._claro, self._claro_t = False, 0.0   # la barra de Windows usa el tema claro
         apps_barra.iniciar()
         self.place()
 
@@ -1337,13 +1381,13 @@ class Pill(QWidget):
             return None
         r = info.rect.getRect() if info.rect is not None else None
         t = info.bandeja.getRect() if info.bandeja is not None else None
-        return (r, info.borde, info.visible, t, Pill._fin_apps(info))
+        return (r, info.borde, info.visible, t, Pill._rango_apps(info))
 
     @staticmethod
-    def _fin_apps(info):
-        """Dónde termina el último ícono de la barra (coordenadas de Qt), o None."""
+    def _rango_apps(info):
+        """(dónde empieza, dónde termina) el grupo de íconos de las apps en la barra (coordenadas de Qt), o (None, None)."""
         if info is None or info.rect is None:
-            return None
+            return None, None
         vertical = info.borde in ("left", "right")
         dpr = QApplication.primaryScreen().devicePixelRatio() or 1.0
         tb, ban = info.rect, info.bandeja
@@ -1351,13 +1395,20 @@ class Pill(QWidget):
         lim = (tb.bottom() if vertical else tb.right()) + 1
         if ban is not None:
             lim = ban.top() if vertical else ban.left()
-        fin = apps_barra.fin_de_apps(apps_barra.botones(), round(ini * dpr), round(lim * dpr), vertical)
-        return None if fin is None else round(fin / dpr)
+        btn = apps_barra.botones()
+        a = apps_barra.inicio_de_apps(btn, round(ini * dpr), round(lim * dpr), vertical)
+        b = apps_barra.fin_de_apps(btn, round(ini * dpr), round(lim * dpr), vertical)
+        return (None if a is None else round(a / dpr)), (None if b is None else round(b / dpr))
 
     @staticmethod
-    def _eje(info):
-        """(vertical, inicio, fin, limite, grosor): la barra recorrida a lo largo. 'limite' es donde
-        empieza la bandeja del sistema: la pastilla nunca pasa de ahí."""
+    def _fin_apps(info):
+        return Pill._rango_apps(info)[1]
+
+    def _eje(self, info, completo=False):
+        """(vertical, inicio, fin, limite, grosor): el hueco libre de la barra, recorrido a lo largo.
+        Normal: entre el último ícono y la bandeja (o, si la pastilla vive a la izquierda, entre el borde de la
+        barra y el primer ícono). completo=True: toda la barra hasta la bandeja (para poder arrastrarla por arriba
+        de las apps)."""
         tb = info.rect
         if info.borde in ("left", "right"):
             ini, fin, grosor, vertical = tb.top(), tb.bottom() + 1, tb.width(), True
@@ -1367,9 +1418,15 @@ class Pill(QWidget):
             ban = info.bandeja.left() if info.bandeja is not None else None
         if ban is None:
             ban = fin - min(DEFAULT_OFFSET_RIGHT, int((fin - ini) * 0.4))
-        apps = Pill._fin_apps(info)     # el lugar libre empieza después del último ícono
-        if apps is not None:
-            ini = max(ini, apps)
+        self._zona_ef = "der"
+        if completo:
+            return vertical, ini, fin, int(ban), grosor
+        a_ini, a_fin = Pill._rango_apps(info)
+        if self._zona == "izq" and a_ini is not None and a_ini - ini >= self.ZONA_MIN:
+            self._zona_ef = "izq"
+            return vertical, ini, fin, int(a_ini), grosor
+        if a_fin is not None:   # el lugar libre empieza después del último ícono
+            ini = max(ini, a_fin)
         return vertical, ini, fin, int(ban), grosor
 
     # ---- tamaño: la pastilla se achica sola para entrar en la barra
@@ -1463,6 +1520,7 @@ class Pill(QWidget):
         Si la barra se oculta sola (autoocultar), la pastilla se esconde con ella."""
         info = self.taskbar_info()
         self._info_key = self._key(info)
+        self._borde = info.borde if info is not None and info.borde else "bottom"
         if info is None:   # no se puede saber dónde está la barra: esquina inferior derecha
             self._ah_hidden = False
             self._ajustar(None)
@@ -1476,13 +1534,23 @@ class Pill(QWidget):
             self._sync_visibility()
             return
         self._ah_hidden = False
+        # recién iniciada la app, se espera a conocer dónde están los íconos para no taparlos
+        self._esperando = (sys.platform == "win32" and not apps_barra.botones()
+                           and time.monotonic() - self._t0 < self.ESPERA_APPS_S)
+        if self._esperando:
+            self._sync_visibility()
+            return
         self._ajustar(info)
         tb = info.rect
         vertical, ini, _fin, limite, _g = self._eje(info)
         largo = self.height() if vertical else self.width()
-        gap = max(0, int(self.cfg.get("gap", DEFAULT_GAP)))
-        pos = min(limite - gap - largo, limite - largo)
-        pos = max(pos, ini + 2)
+        if self._zona_ef == "izq":
+            pos = ini + max(0, int(self.cfg.get("off_izq", DEFAULT_GAP)))
+            pos = max(ini + 2, min(pos, limite - largo))
+        else:
+            gap = max(0, int(self.cfg.get("gap", DEFAULT_GAP)))
+            pos = min(limite - gap - largo, limite - largo)
+            pos = max(pos, ini + 2)
         if vertical:
             x, y = tb.left() + (tb.width() - self.width()) // 2, pos
         else:
@@ -1497,12 +1565,13 @@ class Pill(QWidget):
         acomoda la pastilla enseguida."""
         if self._drag is not None:
             return
+        self._leer_tema()
         self._sync_fullscreen()
         if self._key(self.taskbar_info()) != self._info_key:
             self.place()
 
     def _sync_visibility(self):
-        hide = self._fs_hidden or self._ah_hidden
+        hide = self._fs_hidden or self._ah_hidden or self._esperando
         if hide and self.isVisible():
             self.hide()
         elif not hide and self._shown_once and not self.isVisible():
@@ -1614,9 +1683,78 @@ class Pill(QWidget):
     def reset_position(self):
         self.cfg.pop("gap", None)
         self.cfg.pop("offset_right", None)
+        self.cfg.pop("off_izq", None)
+        self.cfg.pop("zona", None)
+        self._zona = "der"
         save_cfg(self.cfg)
         self._free_moved = False
         self.place()
+
+    def _leer_tema(self):
+        """Mira cada 3 s si la barra de tareas de Windows está en tema claro u oscuro (la luz se ajusta)."""
+        ahora = time.monotonic()
+        if ahora - self._claro_t < 3.0:
+            return
+        self._claro_t = ahora
+        claro = False
+        if sys.platform == "win32":
+            try:
+                import winreg
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                    r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+                    claro = winreg.QueryValueEx(k, "SystemUsesLightTheme")[0] == 1
+            except Exception:
+                pass
+        if claro != self._claro:
+            self._claro = claro
+            self.update()
+
+    def _paint_luz(self, p, rect, radio):
+        """La luz de la pastilla: un resplandor que entra desde el borde del lado de la pantalla, un halo
+        fino por dentro del contorno y una línea brillante. Todo se dibuja DENTRO de la pastilla, así que
+        se adapta solo a su tamaño y nunca se sale de la barra de tareas. Con la barra clara, más intensa."""
+        claro = self._claro
+        # resplandor que baja desde el borde de la pantalla hacia adentro
+        if self.vertical:
+            der = self._borde == "right"
+            a = QPointF(rect.right() if der else rect.left(), rect.center().y())
+            o = QPointF(rect.left() if der else rect.right(), rect.center().y())
+        else:
+            abajo = self._borde != "top"
+            a = QPointF(rect.center().x(), rect.bottom() if abajo else rect.top())
+            o = QPointF(rect.center().x(), rect.top() if abajo else rect.bottom())
+        fondo = QLinearGradient(a, o)
+        fondo.setColorAt(0.0, tint(95 if claro else 62))
+        fondo.setColorAt(1.0, tint(0))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(fondo))
+        p.drawRoundedRect(rect, radio, radio)
+        # halo fino por dentro del contorno
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        base = 90 if claro else 55
+        for i, alpha in enumerate((base, base // 2, base // 4)):
+            d = 1.2 * (i + 1)
+            r = max(1.0, radio - d)
+            p.setPen(QPen(tint(alpha), 1.2))
+            p.drawRoundedRect(rect.adjusted(d, d, -d, -d), r, r)
+        # línea brillante sobre el borde, que se desvanece en las puntas
+        luz = QColor(CYAN) if claro else CYAN.lighter(135)
+        luz.setAlpha(255 if claro else 235)
+        corte = radio * 0.6
+        if self.vertical:
+            x = a.x() + (-1.6 if self._borde == "right" else 1.6)
+            p1, p2 = QPointF(x, rect.top() + corte), QPointF(x, rect.bottom() - corte)
+        else:
+            y = a.y() + (-1.6 if self._borde != "top" else 1.6)
+            p1, p2 = QPointF(rect.left() + corte, y), QPointF(rect.right() - corte, y)
+        g = QLinearGradient(p1, p2)
+        g.setColorAt(0.0, tint(0))
+        g.setColorAt(0.5, luz)
+        g.setColorAt(1.0, tint(0))
+        pen = QPen(QBrush(g), 2.0)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
+        p.drawLine(p1, p2)
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -1629,7 +1767,8 @@ class Pill(QWidget):
         rect = QRectF(1, 1, LW - 2, LH - 2)
         p.setBrush(BG)
         p.setPen(QPen(tint(60), 1))
-        p.drawRoundedRect(rect, LH / 2, LH / 2)
+        p.drawRoundedRect(rect, self.RADIO, self.RADIO)
+        self._paint_luz(p, rect, self.RADIO)
 
         cy = LH / 2
         p.setFont(self.font_main)
@@ -1691,9 +1830,11 @@ class Pill(QWidget):
     def _paint_vertical(self, p):
         """Barra de tareas a la izquierda o a la derecha: una columna, ícono arriba y porcentaje abajo."""
         LW, LH = self.LW, self.lh
+        rect = QRectF(1, 1, LW - 2, LH - 2)
         p.setBrush(BG)
-        p.setPen(QPen(CYAN, 1.6))
-        p.drawRoundedRect(QRectF(1, 1, LW - 2, LH - 2), LW / 2, LW / 2)
+        p.setPen(QPen(tint(90), 1.2))
+        p.drawRoundedRect(rect, self.RADIO, self.RADIO)
+        self._paint_luz(p, rect, self.RADIO)
         if not self.shown:
             p.setFont(self.font_icon)
             p.setPen(DIM)
@@ -1754,19 +1895,47 @@ class Pill(QWidget):
             self.move(pos)
             self._free_moved = True
             return
-        vertical, ini, _fin, limite, _g = self._eje(info)
+        vertical, ini, _fin, limite, _g = self._eje(info, completo=True)
         largo = self.height() if vertical else self.width()
         a = pos.y() if vertical else pos.x()
-        a = max(ini + 2, min(a, limite - largo))   # solo a lo largo de la barra, sin pasar a la bandeja
+        a = max(ini + 2, min(a, limite - largo))   # por toda la barra (también por arriba de las apps), sin pasar a la bandeja
         self.move(self.x(), a) if vertical else self.move(a, self.y())
-        self.cfg["gap"] = max(0, limite - (a + largo))
 
     def mouseReleaseEvent(self, e):
-        if self._drag is not None and "gap" in self.cfg and self._moved:
-            save_cfg(self.cfg)
+        if self._drag is not None and self._moved:
+            self._drag = None
+            self._soltar()
+            return
         if self._drag is not None and not self._moved and e.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
         self._drag = None
+
+    def _soltar(self):
+        """Al soltar: si la pastilla quedó encima de las apps, no se queda ahí; pasa al hueco libre más cercano
+        (junto a la bandeja o, si hay lugar, a la izquierda de las apps). Si quedó en un hueco, se queda donde está."""
+        info = self.taskbar_info()
+        if info is None or info.rect is None:
+            save_cfg(self.cfg)
+            return
+        vertical, ini, _f, tray, _g = self._eje(info, completo=True)
+        a_ini, a_fin = self._rango_apps(info)
+        largo = self.height() if vertical else self.width()
+        pos = self.y() if vertical else self.x()
+        izq_ok = a_ini is not None and a_ini - ini >= self.ZONA_MIN
+        solapa = a_ini is not None and a_fin is not None and pos < a_fin and pos + largo > a_ini
+        if solapa:
+            izq = izq_ok and pos + largo / 2 < (a_ini + a_fin) / 2
+        else:
+            izq = izq_ok and pos + largo <= a_ini
+        if izq:
+            off = (a_ini - self.MARGEN - largo - ini) if solapa else (pos - ini)
+            self.cfg["zona"], self.cfg["off_izq"] = "izq", max(0, int(off))
+        else:
+            gap = (tray - (a_fin + self.MARGEN + largo)) if solapa else (tray - (pos + largo))
+            self.cfg["zona"], self.cfg["gap"] = "der", max(DEFAULT_GAP if solapa else 0, int(gap))
+        self._zona = self.cfg["zona"]
+        save_cfg(self.cfg)
+        self.place()
 
     def contextMenuEvent(self, e):
         if self.menu:
@@ -1967,24 +2136,132 @@ class AlertManager:
                 self.notify(tr("Batería baja"), f"{self._label(d.name)}: {d.level}%.")
 
 
+def draw_battery(p, r, level, charging, color, outline=None):
+    """Batería dibujada: contorno, relleno según el nivel y rayito si está cargando."""
+    p.save()
+    outline = outline or color
+    body = QRectF(r.left(), r.top(), r.width() - 4, r.height())
+    rad = r.height() * 0.28
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(outline, 1.6))
+    p.drawRoundedRect(body, rad, rad)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(outline)
+    p.drawRoundedRect(QRectF(body.right() + 1.6, r.center().y() - r.height() * 0.18, 2.4, r.height() * 0.36), 1, 1)
+    if level is not None:
+        inner = body.adjusted(2.6, 2.6, -2.6, -2.6)
+        p.setBrush(color)
+        p.drawRoundedRect(QRectF(inner.left(), inner.top(), max(2.0, inner.width() * level / 100), inner.height()),
+                          1.8, 1.8)
+    if charging:
+        c, h = body.center(), body.height() * 0.8
+        p.setPen(QPen(QColor(6, 20, 26, 220), 1.0))
+        p.setBrush(QColor("#ffffff"))
+        p.drawPath(bolt_path(QRectF(c.x() - h * 0.33, c.y() - h / 2, h * 0.66, h)))
+    p.restore()
+
+
+def draw_kind_icon(p, kind, r, color):
+    """Ícono de línea del tipo de dispositivo (teclado, mouse, auriculares, joystick)."""
+    p.save()
+    pen = QPen(color, 1.7)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    p.setPen(pen)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    s = min(r.width(), r.height()) / 24.0
+    cx, cy = r.center().x(), r.center().y()
+
+    def X(v):
+        return cx + (v - 12) * s
+
+    def Y(v):
+        return cy + (v - 12) * s
+
+    def R(x, y, w, h, rad):
+        p.drawRoundedRect(QRectF(X(x), Y(y), w * s, h * s), rad * s, rad * s)
+
+    def L(x1, y1, x2, y2):
+        p.drawLine(QPointF(X(x1), Y(y1)), QPointF(X(x2), Y(y2)))
+
+    if kind == "keyboard":
+        R(2.5, 6, 19, 12, 3)
+        L(7, 10.2, 7.2, 10.2)
+        L(11.9, 10.2, 12.1, 10.2)
+        L(16.8, 10.2, 17, 10.2)
+        L(8, 14.2, 16, 14.2)
+    elif kind == "mouse":
+        R(6.5, 2.5, 11, 19, 5.5)
+        L(12, 6.5, 12, 10)
+    elif kind == "headset":
+        p.drawArc(QRectF(X(4), Y(3.5), 16 * s, 16 * s), 0, 180 * 16)
+        R(3, 11.5, 4.2, 7.5, 2)
+        R(16.8, 11.5, 4.2, 7.5, 2)
+    elif kind == "gamepad":
+        R(2, 6.5, 20, 11.5, 5.5)
+        L(7, 10.3, 7, 14.3)
+        L(5, 12.3, 9, 12.3)
+        L(15.5, 10.8, 15.7, 10.8)
+        L(18, 13.4, 18.2, 13.4)
+    else:
+        R(3, 7, 16, 10, 2.5)
+        L(21, 10.5, 21, 13.5)
+    p.restore()
+
+
 class CardsView(QWidget):
-    """Lista de tarjetas grandes, una por dispositivo (para la ventana principal)."""
-    CARD_H, GAP, PAD = 88, 12, 6
+    """Lista de la ventana principal: CONECTADOS (tarjetas), Desconectados (plegable) y ayuda (plegable)."""
+    CARD_H, GAP, PAD = 64, 10, 4
+    help_requested = pyqtSignal()
+    add_requested = pyqtSignal()
 
     def __init__(self):
         super().__init__()
         self.items = []
-        self.f_name = QFont("Segoe UI", 12, QFont.Weight.DemiBold)
+        self.f_name = QFont("Segoe UI", 11, QFont.Weight.DemiBold)
         self.f_sub = QFont("Segoe UI", 9)
-        self.f_pct = QFont("Segoe UI", 22, QFont.Weight.Bold)
-        self.f_icon = QFont("Segoe UI Emoji", 20)
+        self.f_pct = QFont("Segoe UI", 12, QFont.Weight.Bold)
+        self.f_sec = QFont("Segoe UI", 8, QFont.Weight.Bold)
+        self.f_sec.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.2)
+        self.f_tog = QFont("Segoe UI", 10)
         self.history = None   # lo asigna la ventana principal
         self._hv = -1
+        self.open_disc, self.open_help = True, False
+        self._rows = []
+        self.setMouseTracking(True)
         self._fit()
 
+    @staticmethod
+    def _off(d):
+        return d.estado == "apagado"
+
     def _fit(self):
-        n = max(1, len(self.items))
-        self.setMinimumHeight(self.PAD * 2 + n * self.CARD_H + (n - 1) * self.GAP)
+        conn = [d for d in self.items if not self._off(d)]
+        desc = [d for d in self.items if self._off(d)]
+        rows, y = [], self.PAD
+        if conn:
+            rows.append(("label", y, 20, tr("CONECTADOS")))
+            y += 26
+            for d in conn:
+                rows.append(("card", y, self.CARD_H, d))
+                y += self.CARD_H + self.GAP
+        elif not desc:
+            rows.append(("empty", y, 80, None))
+            y += 90
+        if desc:
+            rows.append(("toggle", y, 30, ("disc", tr("Desconectados ({n})").format(n=len(desc)), self.open_disc)))
+            y += 34
+            if self.open_disc:
+                for d in desc:
+                    rows.append(("card", y, self.CARD_H, d))
+                    y += self.CARD_H + self.GAP
+        rows.append(("toggle", y, 30, ("help", tr("¿No aparece algún dispositivo?"), self.open_help)))
+        y += 34
+        if self.open_help:
+            rows.append(("helpbody", y, 112, None))
+            y += 116
+        self._rows = rows
+        self.setMinimumHeight(y + self.PAD)
 
     def set_items(self, items):
         hv = self.history.version if self.history else 0
@@ -1994,71 +2271,142 @@ class CardsView(QWidget):
             self._fit()
             self.update()
 
+    # ---- clics: plegar / desplegar
+    def _hit(self, pos):
+        for kind, y, h, data in self._rows:
+            if y <= pos.y() <= y + h:
+                if kind == "toggle":
+                    return data[0]
+                if kind == "helpbody" and pos.y() >= y + h - 28:
+                    return "add" if pos.x() < self.width() / 2 else "link"
+        return None
+
+    def mouseMoveEvent(self, e):
+        self.setCursor(Qt.CursorShape.PointingHandCursor if self._hit(e.position()) else Qt.CursorShape.ArrowCursor)
+
+    def mousePressEvent(self, e):
+        if e.button() != Qt.MouseButton.LeftButton:
+            return
+        hit = self._hit(e.position())
+        if hit == "disc":
+            self.open_disc = not self.open_disc
+        elif hit == "help":
+            self.open_help = not self.open_help
+        elif hit == "link":
+            self.help_requested.emit()
+            return
+        elif hit == "add":
+            self.add_requested.emit()
+            return
+        else:
+            return
+        self._fit()
+        self.update()
+
+    # ---- dibujo
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         W = self.width()
-        if not self.items:
-            p.setFont(self.f_sub)
+        for kind, y, h, data in self._rows:
+            p.setOpacity(1.0)
+            if kind == "label":
+                p.setFont(self.f_sec)
+                p.setPen(DIM)
+                p.drawText(QRectF(6, y, W - 12, h), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, data)
+            elif kind == "empty":
+                p.setFont(self.f_sub)
+                p.setPen(DIM)
+                p.drawText(QRectF(0, y, W, h), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
+                           tr("No se encontró ningún dispositivo.\nEncendelo, o revisá la pestaña Ayuda."))
+            elif kind == "card":
+                self._paint_card(p, QRectF(self.PAD, y, W - 2 * self.PAD, h), data)
+            elif kind == "toggle":
+                _k, text, abierto = data
+                p.setFont(self.f_tog)
+                p.setPen(TEXT)
+                p.drawText(QRectF(8, y, W - 16, h), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                           ("▾  " if abierto else "▸  ") + text)
+            elif kind == "helpbody":
+                p.setFont(self.f_sub)
+                p.setPen(DIM)
+                p.drawText(QRectF(26, y, W - 40, h - 30), Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft
+                           | Qt.TextFlag.TextWordWrap,
+                           tr("Encendé el dispositivo y movelo o tocá una tecla para que despierte. Los de 2,4 GHz "
+                              "necesitan un perfil en la carpeta de perfiles; los Bluetooth tienen que estar "
+                              "emparejados en Windows."))
+                p.setPen(CYAN)
+                p.drawText(QRectF(26, y + h - 26, W / 2 - 26, 22), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                           tr("Agregar dispositivo  ›"))
+                p.drawText(QRectF(W / 2, y + h - 26, W / 2 - 14, 22), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
+                           tr("Abrir Ayuda  ›"))
+        p.setOpacity(1.0)
+
+    def _paint_card(self, p, r, d):
+        p.setOpacity(1.0 if d.estado == "ok" else 0.6)
+        p.setBrush(QColor(17, 37, 46, 230))
+        p.setPen(QPen(tint(34), 1))
+        p.drawRoundedRect(r, 13, 13)
+
+        box = QRectF(r.left() + 12, r.center().y() - 21, 42, 42)
+        p.setBrush(tint(26))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.drawRoundedRect(box, 11, 11)
+        draw_kind_icon(p, d.kind, box.adjusted(9, 9, -9, -9), CYAN)
+
+        col = level_color(d.level)
+        pct_w = 46
+        bat = QRectF(r.right() - 14 - pct_w - 8 - 36, r.center().y() - 8, 36, 16)
+        draw_battery(p, bat, d.level, d.charging, col, col if d.level is not None else TEXT)
+        p.setFont(self.f_pct)
+        p.setPen(col)
+        p.drawText(QRectF(r.right() - 14 - pct_w, r.top(), pct_w, r.height()),
+                   Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, level_text(d))
+
+        tx = box.right() + 12
+        avail = int(bat.left() - 10 - tx)
+        p.setFont(self.f_name)
+        p.setPen(TEXT)
+        p.drawText(QRectF(tx, r.top() + 10, avail, 22), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                   QFontMetrics(self.f_name).elidedText(d.name, Qt.TextElideMode.ElideRight, avail))
+
+        parts = []   # (texto, color)
+        if d.charging:
+            parts.append((tr("⚡ Cargando"), OK))
+        if d.estado == "apagado":
+            parts.append((tr("Desconectado"), DIM))
+        elif d.estado == "sin_respuesta":
+            parts.append((tr("Inactivo · último valor"), DIM))
+        elif not d.charging and self.history is not None:
+            rem = self.history.estimate(d.key or d.name)
+            if rem:
+                parts.append((tr("{t} restantes").format(t=fmt_remaining(rem)), DIM))
+        if not parts:
+            kind = KIND_LABEL.get(d.kind, tr("Batería"))
+            if kind != d.name:
+                parts.append((kind, DIM))
+        if d.via:
+            parts.append((d.via, DIM))
+        fm = QFontMetrics(self.f_sub)
+        sep = "  ·  "
+        total = sum(fm.horizontalAdvance(t) for t, _c in parts) + fm.horizontalAdvance(sep) * max(0, len(parts) - 1)
+        p.setFont(self.f_sub)
+        yy = QRectF(0, r.top() + 34, 0, 20)
+        if total > avail:
             p.setPen(DIM)
-            p.drawText(QRectF(0, 10, W, 90), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                       tr("No se encontró ningún dispositivo.\nEncendelo, o revisá la pestaña Ayuda."))
-            return
-        fm = QFontMetrics(self.f_name)
-        fm_sub = QFontMetrics(self.f_sub)
-        y = self.PAD
-        for d in self.items:
-            p.setOpacity(1.0 if d.estado == "ok" else 0.5)
-            card = QRectF(self.PAD, y, W - 2 * self.PAD, self.CARD_H)
-            p.setBrush(QColor("#111f27"))
-            p.setPen(QPen(QColor("#1c3440"), 1))
-            p.drawRoundedRect(card, 14, 14)
-
-            circle = QRectF(card.left() + 16, card.top() + 14, 44, 44)
-            p.setBrush(tint(30))
-            p.setPen(Qt.PenStyle.NoPen)
-            p.drawEllipse(circle)
-            p.setFont(self.f_icon)
-            p.setPen(CYAN)
-            p.drawText(circle, Qt.AlignmentFlag.AlignCenter, ICONS.get(d.kind, "🔋"))
-
-            tx, pct_w = card.left() + 72, 96
-            avail = int(card.right() - pct_w - tx - 8)
-            p.setFont(self.f_name)
-            p.setPen(TEXT)
-            p.drawText(QRectF(tx, card.top() + 14, avail, 24),
-                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                       fm.elidedText(d.name, Qt.TextElideMode.ElideRight, avail))
-            sub = KIND_LABEL.get(d.kind, tr("Batería"))
-            if sub == d.name:
-                sub = ""
-            suf = status_suffix(d)
-            if suf:
-                sub = sub + " · " + suf if sub else suf
-            elif d.estado == "ok" and self.history is not None:
-                rem = self.history.estimate(d.key or d.name)
-                if rem:
-                    extra = tr("{t} restantes").format(t=fmt_remaining(rem))
-                    sub = sub + " · " + extra if sub else extra
-            p.setFont(self.f_sub)
-            p.setPen(DIM)
-            p.drawText(QRectF(tx, card.top() + 38, avail, 18),
-                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                       fm_sub.elidedText(sub, Qt.TextElideMode.ElideRight, avail))
-
-            p.setFont(self.f_pct)
-            p.setPen(level_color(d.level))
-            p.drawText(QRectF(card.right() - pct_w - 14, card.top() + 10, pct_w, 44),
-                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, level_text(d))
-
-            bx, bw, by = card.left() + 16, card.width() - 32, card.bottom() - 22
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(tint(40))
-            p.drawRoundedRect(QRectF(bx, by, bw, 8), 4, 4)
-            if d.level is not None:
-                p.setBrush(level_color(d.level))
-                p.drawRoundedRect(QRectF(bx, by, max(8.0, bw * d.level / 100), 8), 4, 4)
-            y += self.CARD_H + self.GAP
+            p.drawText(QRectF(tx, yy.top(), avail, 20), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                       fm.elidedText(sep.join(t for t, _c in parts), Qt.TextElideMode.ElideRight, avail))
+        else:
+            x = tx
+            for i, (t, c) in enumerate(parts):
+                if i:
+                    p.setPen(DIM)
+                    p.drawText(QRectF(x, yy.top(), 40, 20), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, sep)
+                    x += fm.horizontalAdvance(sep)
+                w = fm.horizontalAdvance(t)
+                p.setPen(c)
+                p.drawText(QRectF(x, yy.top(), w + 4, 20), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, t)
+                x += w
         p.setOpacity(1.0)
 
 
@@ -2135,8 +2483,25 @@ class HistoryChart(QWidget):
 
 
 APP_QSS = r"""
-#appwin { background: #0b1419; }
-#side { background: #0e1b22; border-right: 1px solid #1c3440; }
+#appwin { background: transparent; }
+QFrame#shell { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0e2027, stop:1 #08131a);
+               border: 1px solid rgba(34,211,238,150); border-radius: 18px; }
+#apptitle { font-size: 17px; font-weight: 700; }
+QFrame#tabs { background: rgba(255,255,255,8); border: 1px solid #1c3440; border-radius: 12px; }
+QPushButton#tab { background: transparent; border: 1px solid transparent; border-radius: 9px;
+                  padding: 8px 4px; color: rgba(232,247,251,190); font-size: 13px; }
+QPushButton#tab:hover { background: #14262f; }
+QPushButton#tab:checked { border: 1px solid #22d3ee; color: #e8f7fb; background: rgba(34,211,238,30); }
+QLabel#chip { color: #22d3ee; background: rgba(34,211,238,28); border: 1px solid #22d3ee;
+              border-radius: 13px; padding: 3px 12px; font-size: 12px; font-weight: 600; }
+QPushButton#iconbtn { background: transparent; border: none; padding: 0; font-size: 18px; color: #e8f7fb;
+                      min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; border-radius: 14px; }
+QPushButton#iconbtn:hover { background: #16303b; }
+QPushButton#helpbtn { background: transparent; border: 2px solid #e8f7fb; padding: 0; font-size: 13px;
+                      font-weight: 700; color: #e8f7fb; min-width: 24px; max-width: 24px; min-height: 24px;
+                      max-height: 24px; border-radius: 13px; }
+QPushButton#helpbtn:hover { background: #16303b; }
+QSizeGrip { background: transparent; width: 14px; height: 14px; }
 QLabel { color: #e8f7fb; font-family: "Segoe UI"; font-size: 13px; }
 #brand { font-size: 17px; font-weight: 600; }
 #h1 { font-size: 22px; font-weight: 600; }
@@ -2175,6 +2540,10 @@ QComboBox QAbstractItemView { background: #0e1b22; color: #e8f7fb; border: 1px s
                               selection-background-color: #16303b; outline: 0; }
 #big { font-size: 20px; font-weight: 600; color: #22d3ee; }
 QScrollArea { background: transparent; border: none; }
+QListWidget { background: #0e1b22; border: 1px solid #2a4b5a; border-radius: 8px; color: #e8f7fb;
+              font-family: "Segoe UI"; font-size: 13px; outline: 0; }
+QListWidget::item { padding: 8px 10px; }
+QListWidget::item:selected { background: #16303b; color: #22d3ee; }
 QScrollBar:vertical { background: transparent; width: 10px; }
 QScrollBar::handle:vertical { background: #24424f; border-radius: 5px; min-height: 30px; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
@@ -2183,7 +2552,9 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 
 def build_qss():
     """La hoja de estilo de la ventana con el acento actual."""
-    return APP_QSS.replace("#22d3ee", CYAN.name()).replace("#4fe0f3", CYAN.lighter(120).name())
+    rgb = f"{CYAN.red()},{CYAN.green()},{CYAN.blue()}"
+    return (APP_QSS.replace("#22d3ee", CYAN.name()).replace("#4fe0f3", CYAN.lighter(120).name())
+            .replace("34,211,238", rgb))
 
 
 def hid_report_text():
@@ -2220,6 +2591,177 @@ def dark_titlebar(widget):
         pass
 
 
+class AddDeviceDialog(QDialog):
+    """Agregar a mano un dispositivo que no aparece solo: elegirlo de la lista, importar un perfil
+    o mandar un informe para que lo agreguen."""
+
+    TIPOS = [("keyboard", "Teclado"), ("mouse", "Mouse"), ("headset", "Auriculares"),
+             ("gamepad", "Joystick"), ("other", "Otro")]
+
+    def __init__(self, parent, on_reload):
+        super().__init__(parent)
+        self.on_reload = on_reload
+        self._por = {}
+        self.setWindowTitle(tr("Agregar dispositivo"))
+        self.setStyleSheet(build_qss() + "QDialog { background: #0b1419; }")
+        self.setMinimumWidth(480)
+        l = QVBoxLayout(self)
+        l.setContentsMargins(22, 20, 22, 18)
+        l.setSpacing(12)
+        t = QLabel(tr("Agregar dispositivo"))
+        t.setObjectName("h1")
+        l.addWidget(t)
+        d = QLabel(tr("Elegí tu dispositivo de la lista. Aparecen los que tienen una parte de fabricante, que es "
+                      "donde suele estar la batería. Los Bluetooth se muestran solos cuando Windows informa su batería."))
+        d.setWordWrap(True)
+        d.setObjectName("dim")
+        l.addWidget(d)
+        self.chk_all = QCheckBox(tr("Mostrar todos los dispositivos USB"))
+        self.chk_all.toggled.connect(lambda _v: self._fill())
+        l.addWidget(self.chk_all)
+        self.lista = QListWidget()
+        self.lista.setMinimumHeight(170)
+        self.lista.currentItemChanged.connect(self._on_pick)
+        l.addWidget(self.lista)
+
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        row.addWidget(QLabel(tr("Nombre")))
+        self.nombre = QLineEdit()
+        self.nombre.setPlaceholderText(tr("Marca y modelo"))
+        row.addWidget(self.nombre, 1)
+        self.tipo = QComboBox()
+        for k, label in self.TIPOS:
+            self.tipo.addItem(tr(label), k)
+        row.addWidget(self.tipo)
+        l.addLayout(row)
+
+        b1 = QPushButton(tr("Importar un perfil (.json)…"))
+        b1.clicked.connect(self._importar)
+        b2 = QPushButton(tr("Pedir que lo agreguen"))
+        b2.setObjectName("primary")
+        b2.clicked.connect(self._pedir)
+        brow = QHBoxLayout()
+        brow.addWidget(b1)
+        brow.addWidget(b2)
+        brow.addStretch(1)
+        l.addLayout(brow)
+        self.msg = QLabel("")
+        self.msg.setWordWrap(True)
+        self.msg.setObjectName("dim")
+        l.addWidget(self.msg)
+        cerrar = QPushButton(tr("Cerrar"))
+        cerrar.clicked.connect(self.accept)
+        l.addWidget(cerrar, 0, Qt.AlignmentFlag.AlignRight)
+        self._fill()
+
+    @staticmethod
+    def _dispositivos():
+        """{(vid, pid): {nombre, marca, vendor}} de lo que Windows ve por USB, o None si falta hidapi."""
+        try:
+            import hid
+        except ImportError:
+            return None
+        try:
+            devs = hid.enumerate()
+        except Exception:
+            return {}
+        por = {}
+        for dv in devs:
+            e = por.setdefault((dv["vendor_id"], dv["product_id"]), {"nombre": "", "marca": "", "vendor": False})
+            e["nombre"] = e["nombre"] or (dv.get("product_string") or "")
+            e["marca"] = e["marca"] or (dv.get("manufacturer_string") or "")
+            e["vendor"] = e["vendor"] or dv["usage_page"] >= 0xFF00
+        return por
+
+    def _fill(self):
+        self.lista.clear()
+        self._por = self._dispositivos()
+        if self._por is None:
+            self.msg.setText(tr("Falta hidapi (pip install hidapi)."))
+            return
+        cubiertos = {(_int(p["vid"]), pid) for p in get_profiles().values() for pid in profile_pids(p)}
+        filas = sorted(self._por.items(), key=lambda kv: (not kv[1]["vendor"], kv[1]["nombre"].lower(), kv[0]))
+        for (vid, pid), e in filas:
+            if not e["vendor"] and not self.chk_all.isChecked():
+                continue
+            nombre = (e["marca"] + " " + e["nombre"]).strip() or tr("Dispositivo sin nombre")
+            txt = f"{nombre}   ·   {vid:04X}:{pid:04X}"
+            if (vid, pid) in cubiertos:
+                txt += "   ✓ " + tr("ya tiene perfil")
+            it = QListWidgetItem(txt)
+            it.setData(Qt.ItemDataRole.UserRole, (vid, pid))
+            self.lista.addItem(it)
+        if not self.lista.count():
+            self.msg.setText(tr("No se encontró ningún dispositivo con parte de fabricante. "
+                                "Probá con \"Mostrar todos\" o encendelo y movelo para que despierte."))
+
+    def _on_pick(self, cur, _prev):
+        if cur is None:
+            return
+        e = (self._por or {}).get(cur.data(Qt.ItemDataRole.UserRole))
+        if e and not self.nombre.text().strip():
+            self.nombre.setText((e["marca"] + " " + e["nombre"]).strip())
+
+    def _elegido(self):
+        it = self.lista.currentItem()
+        return it.data(Qt.ItemDataRole.UserRole) if it else None
+
+    def _importar(self):
+        ruta, _ = QFileDialog.getOpenFileName(self, tr("Elegí un perfil"), "", "JSON (*.json)")
+        if not ruta:
+            return
+        try:
+            p = json.loads(Path(ruta).read_text(encoding="utf-8-sig"))
+            validate_profile(p)
+            dest = CFG_PATH.parent / "perfiles"
+            dest.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ruta, dest / Path(ruta).name)
+        except Exception as e:
+            self.msg.setText(tr("No se pudo importar: {e}").format(e=e))
+            return
+        self.on_reload()
+        self.msg.setText(tr("Listo: {n} quedó agregado. Si el dispositivo está encendido, aparece en unos segundos.")
+                         .format(n=p["nombre"]))
+        self._fill()
+
+    def _pedir(self):
+        sel = self._elegido()
+        nombre = self.nombre.text().strip()
+        if sel is None and not nombre:
+            self.msg.setText(tr("Elegí el dispositivo de la lista o escribí su nombre."))
+            return
+        elegido = f"{sel[0]:04X}:{sel[1]:04X}" if sel else ""
+        QApplication.clipboard().setText(
+            diagnostico.informe(VERSION, CFG_PATH.parent, nombre, self.tipo.currentData(), elegido))
+        webbrowser.open(f"https://github.com/{actualizador.REPO}/issues/new?title=Agregar+dispositivo")
+        self.msg.setText(tr("Se copió el informe. Pegalo con Ctrl+V en la página que se abrió y envialo."))
+
+
+class DragBar(QWidget):
+    """Cabecera de la ventana sin marco: arrastrándola se mueve la ventana."""
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton:
+            h = self.window().windowHandle()
+            if h is not None:
+                h.startSystemMove()
+
+
+def header_icon(size):
+    """Ícono cuadrado redondeado con una batería cargando, en el color de acento."""
+    pm = QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setBrush(tint(30))
+    p.setPen(QPen(tint(70), 1))
+    p.drawRoundedRect(QRectF(0.5, 0.5, size - 1, size - 1), size * 0.26, size * 0.26)
+    draw_battery(p, QRectF(size * 0.2, size * 0.33, size * 0.6, size * 0.34), None, True, CYAN, CYAN)
+    p.end()
+    return pm
+
+
 class AppWindow(QWidget):
     """Ventana principal, como una app: Dispositivos / Ajustes / Avanzado."""
 
@@ -2231,56 +2773,95 @@ class AppWindow(QWidget):
         self._custom_names = None
         self._items = []
         self.setObjectName("appwin")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(tray_icon())
         self.setStyleSheet(build_qss())
-        self.resize(780, 540)
-        self.setMinimumSize(640, 440)
+        self.resize(500, 690)
+        self.setMinimumSize(440, 520)
 
-        root = QHBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        shell = QFrame()
+        shell.setObjectName("shell")
+        outer.addWidget(shell)
+        col = QVBoxLayout(shell)
+        col.setContentsMargins(18, 16, 18, 8)
+        col.setSpacing(14)
 
-        side = QFrame()
-        side.setObjectName("side")
-        side.setFixedWidth(190)
-        sl = QVBoxLayout(side)
-        sl.setContentsMargins(14, 20, 14, 14)
-        sl.setSpacing(6)
-        brand = QLabel(f"🔋  {APP_NAME}")
-        brand.setObjectName("brand")
-        sl.addWidget(brand)
-        sl.addSpacing(16)
-
-        self.stack = QStackedWidget()
-        self.nav = QButtonGroup(self)
-        self.nav.setExclusive(True)
-        pages = [(tr("Dispositivos"), self._page_devices()),
-                 (tr("Historial"), self._page_history()),
-                 (tr("Personalizar"), self._scrolled(self._page_custom())),
-                 (tr("Ajustes"), self._scrolled(self._page_settings(labels_action, auto_action))),
-                 (tr("Ayuda"), self._scrolled(self._page_advanced()))]
-        self._history_page = pages[1][1]
-        self._custom_page = pages[2][1]
-        for i, (text, page) in enumerate(pages):
-            self.stack.addWidget(page)
+        # cabecera: ícono, título y cantidad conectada, chip Pro y botones
+        head = DragBar()
+        hl = QHBoxLayout(head)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.setSpacing(12)
+        self.head_icon = QLabel()
+        self.head_icon.setFixedSize(42, 42)
+        self.head_icon.setPixmap(header_icon(42))
+        hl.addWidget(self.head_icon)
+        tcol = QVBoxLayout()
+        tcol.setSpacing(1)
+        title = QLabel(APP_NAME)
+        title.setObjectName("apptitle")
+        self.subtitle = QLabel("")
+        self.subtitle.setObjectName("dim")
+        tcol.addWidget(title)
+        tcol.addWidget(self.subtitle)
+        hl.addLayout(tcol)
+        hl.addStretch(1)
+        self.chip = QLabel("")
+        self.chip.setObjectName("chip")
+        self.chip.hide()
+        hl.addWidget(self.chip)
+        for text, name, fn in (("?", "helpbtn", lambda: self._on_nav(4)),
+                               ("↻", "iconbtn", lambda: self.refresh()),
+                               ("✕", "iconbtn", self.hide)):
             b = QPushButton(text)
-            b.setObjectName("nav")
-            b.setCheckable(True)
+            b.setObjectName(name)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-            b.clicked.connect(lambda _c, i=i: self._on_nav(i))
-            self.nav.addButton(b)
-            sl.addWidget(b)
-            if i == 0:
-                b.setChecked(True)
-        sl.addStretch(1)
+            b.clicked.connect(lambda _c=False, f=fn: f())
+            hl.addWidget(b)
+        col.addWidget(head)
+
+        # pestañas
+        tabs = QFrame()
+        tabs.setObjectName("tabs")
+        tl = QHBoxLayout(tabs)
+        tl.setContentsMargins(4, 4, 4, 4)
+        tl.setSpacing(4)
+        self.tab_buttons = []
+        for text, page in ((tr("Dispositivos"), 0), (tr("General"), 3), (tr("Diseño"), 2), (tr("Historial"), 1)):
+            b = QPushButton(text)
+            b.setObjectName("tab")
+            b.setCheckable(True)
+            b.setProperty("page", page)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, i=page: self._on_nav(i))
+            tl.addWidget(b, 1)
+            self.tab_buttons.append(b)
+        self.tab_buttons[0].setChecked(True)
+        col.addWidget(tabs)
+
+        # páginas (el orden de este arreglo es el índice de la pila)
+        self.stack = QStackedWidget()
+        pages = [self._page_devices(),
+                 self._page_history(),
+                 self._scrolled(self._page_custom()),
+                 self._scrolled(self._page_settings(labels_action, auto_action)),
+                 self._scrolled(self._page_advanced())]
+        self._history_page = pages[1]
+        self._custom_page = pages[2]
+        for page in pages:
+            self.stack.addWidget(page)
+        col.addWidget(self.stack, 1)
+
+        foot = QHBoxLayout()
         ver = QLabel(tr("Versión {v}").format(v=VERSION))
         ver.setObjectName("dim")
-        sl.addWidget(ver)
-
-        root.addWidget(side)
-        root.addWidget(self.stack, 1)
+        foot.addWidget(ver)
+        foot.addStretch(1)
+        foot.addWidget(QSizeGrip(self))
+        col.addLayout(foot)
 
     # ---- armado de páginas
     @staticmethod
@@ -2306,42 +2887,27 @@ class AppWindow(QWidget):
         return f, l
 
     @staticmethod
-    def _page_base(title):
+    def _page_base(title, show_title=False):
         w = QWidget()
         l = QVBoxLayout(w)
-        l.setContentsMargins(24, 22, 24, 16)
+        l.setContentsMargins(2, 6, 6, 10)
         l.setSpacing(14)
-        h = QLabel(title)
-        h.setObjectName("h1")
-        l.addWidget(h)
+        if show_title:   # las demás páginas ya tienen su nombre en la pestaña
+            h = QLabel(title)
+            h.setObjectName("h1")
+            l.addWidget(h)
         return w, l
 
     def _page_devices(self):
         w = QWidget()
         l = QVBoxLayout(w)
-        l.setContentsMargins(24, 22, 24, 16)
-        l.setSpacing(10)
-        head = QHBoxLayout()
-        col = QVBoxLayout()
-        col.setSpacing(2)
-        t = QLabel(tr("Dispositivos"))
-        t.setObjectName("h1")
-        self.updated = QLabel(tr("Esperando datos…"))
-        self.updated.setObjectName("dim")
-        col.addWidget(t)
-        col.addWidget(self.updated)
+        l.setContentsMargins(0, 0, 0, 0)
+        self.updated = QLabel("")   # (oculto) set_items lo sigue actualizando
         self.updated.hide()
-        head.addLayout(col)
-        head.addStretch(1)
-        btn = QPushButton(tr("Actualizar"))
-        btn.setObjectName("primary")
-        btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn.clicked.connect(lambda: self.refresh())
-        head.addWidget(btn, 0, Qt.AlignmentFlag.AlignTop)
-        btn.hide()
-        l.addLayout(head)
         self.cards = CardsView()
         self.cards.history = self.history
+        self.cards.help_requested.connect(lambda: self._on_nav(4))
+        self.cards.add_requested.connect(self._add_device)
         l.addWidget(self._scrolled(self.cards), 1)
         return w
 
@@ -2390,6 +2956,8 @@ class AppWindow(QWidget):
 
     def _on_nav(self, i):
         self.stack.setCurrentIndex(i)
+        for b in self.tab_buttons:
+            b.setChecked(b.property("page") == i)
         self._refresh_history()
         self._sync_custom()
 
@@ -2734,6 +3302,11 @@ class AppWindow(QWidget):
         pr = self.pill.premium
         on = pr.active
         if on:
+            exp = pr.info.get("vence")
+            dias = max(0, int((exp - time.time()) // 86400)) if exp else None
+            self.chip.setText("Pro" + (f" · {dias} d" if dias is not None else ""))
+        self.chip.setVisible(bool(on))
+        if on:
             name, exp = pr.info.get("nombre") or "", pr.info.get("vence")
             txt = tr("Licencia activa") + (f" · {name}" if name else "")
             if exp:
@@ -2762,6 +3335,7 @@ class AppWindow(QWidget):
     def _apply_accent(self, hexc):
         apply_theme(hexc)
         self.setStyleSheet(build_qss())
+        self.head_icon.setPixmap(header_icon(42))
         for w in self.findChildren(QWidget):
             w.update()
         self.pill.update()
@@ -2807,7 +3381,7 @@ class AppWindow(QWidget):
         self._sync_premium()
 
     def _page_advanced(self):
-        w, l = self._page_base(tr("Ayuda"))
+        w, l = self._page_base(tr("Ayuda"), True)
 
         card, cl = self._card(tr("Perfiles de dispositivos 2,4 GHz"))
         d = QLabel(tr("Cada dispositivo 2,4 GHz se define con un archivo en la carpeta de perfiles."))
@@ -2823,6 +3397,10 @@ class AppWindow(QWidget):
         b1.clicked.connect(lambda: self.open_profiles())
         b2 = QPushButton(tr("Recargar perfiles"))
         b2.clicked.connect(self._reload)
+        b0 = QPushButton(tr("Agregar dispositivo…"))
+        b0.setObjectName("primary")
+        b0.clicked.connect(self._add_device)
+        row.addWidget(b0)
         row.addWidget(b1)
         row.addWidget(b2)
         row.addStretch(1)
@@ -2888,6 +3466,9 @@ class AppWindow(QWidget):
         names = ", ".join(p["nombre"] for p in get_profiles().values())
         self.profiles_lbl.setText(tr("Perfiles cargados: {names}").format(names=names or tr("ninguno")))
 
+    def _add_device(self):
+        AddDeviceDialog(self, self._reload).exec()
+
     def _reload(self):
         reload_profiles()
         self._update_profiles_label()
@@ -2910,8 +3491,14 @@ class AppWindow(QWidget):
             self.diag_lbl.setText(tr("No se pudo abrir: {e}").format(e=e))
 
     # ---- datos
+    def _update_head(self):
+        n = sum(1 for d in self.prefs.view(self._items) if d.estado != "apagado")
+        self.subtitle.setText(tr("1 dispositivo conectado") if n == 1
+                              else tr("{n} dispositivos conectados").format(n=n))
+
     def set_items(self, items):
         self._items = list(items)
+        self._update_head()
         if self.isVisible():
             self.cards.set_items(self.prefs.view(self._items))
             self.updated.setText(tr("Actualizado {t}  ·  cada {n} s").format(t=time.strftime("%H:%M:%S"), n=REFRESH_MS // 1000))
@@ -2922,6 +3509,7 @@ class AppWindow(QWidget):
 
     def showEvent(self, e):
         super().showEvent(e)
+        self._update_head()
         self.cards.set_items(self.prefs.view(self._items))
         self._update_profiles_label()
         self._refresh_history()

@@ -3,9 +3,14 @@ import platform
 from pathlib import Path
 
 
-def informe(version, carpeta):
+def informe(version, carpeta, nombre="", tipo="", elegido=""):
     lineas = ["### Mi dispositivo no aparece", "",
-              "**Marca y modelo (completar):** ", "",
+              "**Marca y modelo:** " + (nombre or "(completar)"), ""]
+    if tipo:
+        lineas += [f"**Tipo:** {tipo}", ""]
+    if elegido:
+        lineas += [f"**Elegido en la lista:** {elegido}", ""]
+    lineas += [
               f"BateryPeek {version} · Windows {platform.version()}", "", "```"]
     try:
         import hid

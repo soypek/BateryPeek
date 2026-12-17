@@ -56,6 +56,14 @@ def fin_de_apps(botones, inicio, limite, vertical):
     return min(max(fines), limite) if fines else None
 
 
+def inicio_de_apps(botones, inicio, limite, vertical):
+    """Borde donde empieza el primer botón (antes de la bandeja), o None."""
+    a, b = (1, 3) if vertical else (0, 2)
+    maximo = (limite - inicio) / 3
+    ini = [r[a] for r in botones if inicio <= r[a] < limite and 0 < r[b] - r[a] < maximo]
+    return max(min(ini), inicio) if ini else None
+
+
 def botones():
     return _botones
 
