@@ -308,18 +308,25 @@ def tr(text):
     return EN.get(text, text) if LANG == "en" else text
 
 
-VERSION = "1.15.0"
+EN.update({"‹  Volver": "‹  Back", "Cargando": "Charging", "Carga completa": "Fully charged",
+           "{name} está cargando ({level}%).": "{name} is charging ({level}%).",
+           "{name} ya está al 100%. Podés desenchufarlo.": "{name} is at 100%. You can unplug it.",
+           "{t} para llenarse": "{t} until full", "Mínimo {a}%  ·  Máximo {b}%  ·  Cargas: {c}": "Min {a}%  ·  Max {b}%  ·  Charges: {c}",
+           "¿Borrar el historial de este dispositivo?": "Delete this device's history?"})
+
+VERSION = "1.16.1"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
+CHARGE_HOLD_S = 12      # sin contestar más que esto: ya no se muestra como "cargando"
 HOLD_S = 10             # si un dispositivo falla una lectura, se muestra el último valor este tiempo
 HISTORY_KEEP_S = 14 * 86400   # cuánto historial se guarda (14 días)
 HISTORY_REPEAT_S = 600        # con el nivel sin cambios, se anota una muestra cada 10 minutos
 HISTORY_SAVE_S = 60           # cada cuánto se guarda el historial en el disco
 HISTORY_GAP_S = 3 * 3600      # un hueco mayor que esto corta la línea del gráfico y la estimación
 
-CYAN = QColor("#22d3ee")
-BG = QColor(9, 17, 22, 238)
+CYAN = QColor("#c6f432")
+BG = QColor(15, 14, 21, 238)
 TEXT = QColor("#e8f7fb")
 LOW = QColor("#f87171")
 MID = QColor("#fbbf24")
@@ -328,12 +335,13 @@ OK = QColor("#4ade80")
 ICONS = {"keyboard": "⌨", "mouse": "🖱", "headset": "🎧", "gamepad": "🎮", "other": "🔋"}
 KIND_LABEL = {"keyboard": tr("Teclado"), "mouse": tr("Mouse"), "headset": tr("Auriculares"), "gamepad": "Joystick", "other": tr("Batería")}
 DIM = QColor(232, 247, 251, 150)
-BG_PANEL = QColor(9, 17, 22, 247)
+BG_PANEL = QColor(15, 14, 21, 247)
 
 # Temas (Premium): el color de acento tiñe la pastilla, el panel y la ventana.
-DEFAULT_ACCENT = "#22d3ee"
+DEFAULT_ACCENT = "#c6f432"
 THEMES = [
-    ("cian", "Cian (clásico)", "#22d3ee"),
+    ("lima", "Lima", "#c6f432"),
+    ("cian", "Cian", "#22d3ee"),
     ("verde", "Verde", "#4ade80"),
     ("ambar", "Ámbar", "#fbbf24"),
     ("rojo", "Rojo", "#f87171"),
@@ -354,8 +362,8 @@ def apply_theme(accent_hex):
         c = QColor(DEFAULT_ACCENT)
     CYAN.setRgb(c.red(), c.green(), c.blue())
     if c.name().lower() == DEFAULT_ACCENT:
-        BG.setRgb(9, 17, 22, 238)
-        BG_PANEL.setRgb(9, 17, 22, 247)
+        BG.setRgb(15, 14, 21, 238)
+        BG_PANEL.setRgb(15, 14, 21, 247)
     else:  # fondo muy oscuro con el mismo tono del acento
         base = QColor.fromHsl(max(0, c.hslHue()), 107, 15)
         BG.setRgb(base.red(), base.green(), base.blue(), 238)
@@ -845,7 +853,7 @@ def read_hid():
 
 
 def read_demo():
-    return [Dev(tr("Teclado"), "keyboard", 100, True), Dev(tr("Mouse"), "mouse", 74), Dev(tr("Auriculares"), "headset", 58)]
+    return [Dev(tr("Teclado") + " (demo)", "keyboard", 100, True), Dev(tr("Mouse") + " (demo)", "mouse", 74), Dev(tr("Auriculares") + " (demo)", "headset", 58)]
 
 
 _bt = {"t": 0.0, "data": [], "busy": False}
@@ -899,6 +907,8 @@ def collect(demo=False):
             continue
         age = now - t
         if age < _hold_s.get(name, HOLD_S):
+            if age > CHARGE_HOLD_S and d.charging:
+                d = d._replace(charging=False)
             result.append(d._replace(estado="sin_respuesta") if age > STALE_AFTER_S and d.estado == "ok" else d)
         else:
             del _last_seen[name]
@@ -1018,9 +1028,25 @@ class HistoryStore:
         out = [p for p in pts if p[0] >= t0 - HISTORY_GAP_S]
         return out
 
-    def clear(self):
-        self.data.clear()
-        self._est.clear()
+    def time_to_full(self, name):
+        """Horas para llegar a 100% según cómo viene subiendo en esta carga."""
+        run = []
+        for q in reversed(self.data.get(name, [])):
+            if not q[2] or (run and run[-1][0] - q[0] > HISTORY_GAP_S):
+                break
+            run.append(q)
+        if len(run) < 2 or run[0][1] >= 100:
+            return None
+        rise, span = run[0][1] - run[-1][1], run[0][0] - run[-1][0]
+        return (100 - run[0][1]) / rise * span / 3600 if rise >= 2 and span >= 120 else None
+
+    def clear(self, name=None):
+        if name:
+            self.data.pop(name, None)
+            self._est.pop(name, None)
+        else:
+            self.data.clear()
+            self._est.clear()
         self.version += 1
         self._dirty = True
         self.save(force=True)
@@ -2229,6 +2255,7 @@ class AlertManager:
     def __init__(self, cfg, notify, prefs=None):
         self.cfg, self.notify, self.prefs = cfg, notify, prefs
         self._fired = {}  # nombre -> umbrales ya avisados
+        self._chg = {}    # nombre -> (cargando, ya avisó carga completa)
 
     @property
     def enabled(self):
@@ -2268,6 +2295,15 @@ class AlertManager:
                 continue  # dispositivo oculto: sin avisos
             low, crit = self.thresholds(d.name)
             fired = self._fired.setdefault(d.name, set())
+            if d.estado == "ok":
+                antes, lleno = self._chg.get(d.name, (None, False))
+                if d.charging and antes is False:
+                    self.notify(tr("Cargando"), tr("{name} está cargando ({level}%).").format(name=self._label(d.name), level=d.level if d.level is not None else "?"))
+                if d.charging and d.level == 100 and not lleno:
+                    if antes is not None:
+                        self.notify(tr("Carga completa"), tr("{name} ya está al 100%. Podés desenchufarlo.").format(name=self._label(d.name)))
+                    lleno = True
+                self._chg[d.name] = (bool(d.charging), lleno and bool(d.charging))
             if d.charging:
                 fired.clear()
                 continue
@@ -2302,6 +2338,11 @@ def draw_battery(p, r, level, charging, color, outline=None):
         p.drawRoundedRect(QRectF(inner.left(), inner.top(), max(2.0, inner.width() * level / 100), inner.height()),
                           1.8, 1.8)
     if charging:
+        inner = body.adjusted(2.6, 2.6, -2.6, -2.6)
+        fase = (time.time() * 0.8) % 1.0
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(255, 255, 255, int(150 * (1 - fase))))
+        p.drawRoundedRect(QRectF(inner.left(), inner.top(), max(2.0, inner.width() * fase), inner.height()), 1.8, 1.8)
         c, h = body.center(), body.height() * 0.8
         p.setPen(QPen(QColor(6, 20, 26, 220), 1.0))
         p.setBrush(QColor("#ffffff"))
@@ -2369,7 +2410,8 @@ def draw_kind_icon(p, kind, r, color):
 
 class CardsView(QWidget):
     """Lista de la ventana principal: CONECTADOS (tarjetas), Desconectados (plegable) y ayuda (plegable)."""
-    CARD_H, GAP, PAD = 64, 10, 4
+    CARD_H, GAP, PAD = 84, 12, 4
+    device_clicked = pyqtSignal(str)
     help_requested = pyqtSignal()
     add_requested = pyqtSignal()
 
@@ -2388,6 +2430,9 @@ class CardsView(QWidget):
         self._rows = []
         self._hover = -1
         self.setMouseTracking(True)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start(50)
         self._fit()
 
     @staticmethod
@@ -2434,6 +2479,8 @@ class CardsView(QWidget):
     def _hit(self, pos):
         for kind, y, h, data in self._rows:
             if y <= pos.y() <= y + h:
+                if kind == "card":
+                    return ("dev", data.key or data.name)
                 if kind == "toggle":
                     return data[0]
                 if kind == "helpbody" and pos.y() >= y + h - 28:
@@ -2460,6 +2507,9 @@ class CardsView(QWidget):
         if e.button() != Qt.MouseButton.LeftButton:
             return
         hit = self._hit(e.position())
+        if isinstance(hit, tuple):
+            self.device_clicked.emit(hit[1])
+            return
         if hit == "disc":
             self.open_disc = not self.open_disc
         elif hit == "help":
@@ -2515,71 +2565,70 @@ class CardsView(QWidget):
         p.setOpacity(1.0)
 
     def _paint_card(self, p, r, d, hover=False):
-        p.setOpacity(1.0 if d.estado == "ok" else 0.6)
-        p.setBrush(QColor(23, 50, 60, 240) if hover else QColor(17, 37, 46, 230))
-        p.setPen(QPen(tint(110 if hover else 34), 1))
-        p.drawRoundedRect(r, 13, 13)
-
-        box = QRectF(r.left() + 12, r.center().y() - 21, 42, 42)
-        p.setBrush(tint(26))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.drawRoundedRect(box, 11, 11)
-        draw_kind_icon(p, d.kind, box.adjusted(9, 9, -9, -9), CYAN)
-
+        t = time.time()
+        pulso = 0.5 + 0.5 * math.sin(t * 4)
         col = level_color(d.level)
-        pct_w = 46
-        bat = QRectF(r.right() - 14 - pct_w - 8 - 36, r.center().y() - 8, 36, 16)
-        draw_battery(p, bat, d.level, d.charging, col, col if d.level is not None else TEXT)
+        p.setOpacity(1.0 if d.estado == "ok" else 0.55)
+        p.setBrush(QColor(38, 35, 52, 240) if hover else QColor(25, 24, 34, 235))
+        borde = QColor(OK) if d.charging else tint(120 if hover else 30)
+        if d.charging:
+            borde.setAlpha(int(90 + 140 * pulso))
+        p.setPen(QPen(borde, 1.6 if d.charging else 1))
+        p.drawRoundedRect(r, 22, 22)
+
+        ring = QRectF(r.left() + 14, r.center().y() - 28, 56, 56)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor(255, 255, 255, 25), 5))
+        p.drawEllipse(ring)
+        if d.level is not None:
+            p.setPen(QPen(OK if d.charging else col, 5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawArc(ring, 90 * 16, int(-d.level * 3.6 * 16))
+        if d.charging:   # destello que gira y rayito
+            p.setPen(QPen(QColor(255, 255, 255, 210), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawArc(ring, int(-t * 220 % 360) * 16, 34 * 16)
+        draw_kind_icon(p, d.kind, ring.adjusted(16, 16, -16, -16), CYAN)
+        if d.charging:
+            badge = QRectF(ring.right() - 14, ring.bottom() - 14, 19, 19)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(OK)
+            p.drawEllipse(badge)
+            p.setBrush(QColor("#0f0e15"))
+            p.drawPath(bolt_path(badge.adjusted(5, 3, -5, -3)))
+
         p.setFont(self.f_pct)
         p.setPen(col)
-        p.drawText(QRectF(r.right() - 14 - pct_w, r.top(), pct_w, r.height()),
+        p.drawText(QRectF(r.right() - 100, r.top(), 70, r.height()),
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, level_text(d))
+        p.setPen(DIM)
+        p.drawText(QRectF(r.right() - 24, r.top(), 12, r.height()), Qt.AlignmentFlag.AlignVCenter, "›")
 
-        tx = box.right() + 12
-        avail = int(bat.left() - 10 - tx)
+        tx, avail = ring.right() + 16, int(r.width() - 186)
         p.setFont(self.f_name)
         p.setPen(TEXT)
-        p.drawText(QRectF(tx, r.top() + 10, avail, 22), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+        p.drawText(QRectF(tx, r.top() + 19, avail, 22), Qt.AlignmentFlag.AlignVCenter,
                    QFontMetrics(self.f_name).elidedText(d.name, Qt.TextElideMode.ElideRight, avail))
-
-        parts = []   # (texto, color)
-        if d.charging:
-            parts.append((tr("⚡ Cargando"), OK))
+        sub_, color = KIND_LABEL.get(d.kind, tr("Batería")), DIM
+        key = d.key or d.name
         if d.estado == "apagado":
-            parts.append((tr("Desconectado"), DIM))
+            sub_ = tr("Desconectado")
         elif d.estado == "sin_respuesta":
-            parts.append((tr("Inactivo · último valor"), DIM))
-        elif not d.charging and self.history is not None:
-            rem = self.history.estimate(d.key or d.name)
-            if rem:
-                parts.append((tr("{t} restantes").format(t=fmt_remaining(rem)), DIM))
-        if not parts:
-            kind = KIND_LABEL.get(d.kind, tr("Batería"))
-            if kind != d.name:
-                parts.append((kind, DIM))
-        if d.via:
-            parts.append((d.via, DIM))
-        fm = QFontMetrics(self.f_sub)
-        sep = "  ·  "
-        total = sum(fm.horizontalAdvance(t) for t, _c in parts) + fm.horizontalAdvance(sep) * max(0, len(parts) - 1)
+            sub_ = tr("Inactivo · último valor")
+        elif d.charging:
+            sub_, color = tr("⚡ Cargando"), OK
+            full = self.history.time_to_full(key) if self.history else None
+            if full:
+                sub_ += "  ·  " + tr("{t} para llenarse").format(t=fmt_remaining(full))
+        elif self.history and self.history.estimate(key):
+            sub_ = tr("{t} restantes").format(t=fmt_remaining(self.history.estimate(key)))
         p.setFont(self.f_sub)
-        yy = QRectF(0, r.top() + 34, 0, 20)
-        if total > avail:
-            p.setPen(DIM)
-            p.drawText(QRectF(tx, yy.top(), avail, 20), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                       fm.elidedText(sep.join(t for t, _c in parts), Qt.TextElideMode.ElideRight, avail))
-        else:
-            x = tx
-            for i, (t, c) in enumerate(parts):
-                if i:
-                    p.setPen(DIM)
-                    p.drawText(QRectF(x, yy.top(), 40, 20), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, sep)
-                    x += fm.horizontalAdvance(sep)
-                w = fm.horizontalAdvance(t)
-                p.setPen(c)
-                p.drawText(QRectF(x, yy.top(), w + 4, 20), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, t)
-                x += w
+        p.setPen(color)
+        p.drawText(QRectF(tx, r.top() + 43, avail, 20), Qt.AlignmentFlag.AlignVCenter,
+                   QFontMetrics(self.f_sub).elidedText(sub_, Qt.TextElideMode.ElideRight, avail))
         p.setOpacity(1.0)
+
+    def _tick(self):
+        if self.isVisible() and any(d.charging for d in self.items):
+            self.update()
 
 
 class HistoryChart(QWidget):
@@ -2600,8 +2649,8 @@ class HistoryChart(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         W, H = self.width(), self.height()
         card = QRectF(0.5, 0.5, W - 1, H - 1)
-        p.setBrush(QColor("#111f27"))
-        p.setPen(QPen(QColor("#1c3440"), 1))
+        p.setBrush(QColor("#191822"))
+        p.setPen(QPen(QColor("#2e2c3d"), 1))
         p.drawRoundedRect(card, 14, 14)
         plot = QRectF(46, 16, W - 46 - 18, H - 16 - 32)
         if plot.width() < 40 or plot.height() < 40:
@@ -2619,7 +2668,7 @@ class HistoryChart(QWidget):
         p.setFont(self.f)
         for v in (0, 25, 50, 75, 100):
             y = Y(v)
-            p.setPen(QPen(QColor("#1c3440"), 1))
+            p.setPen(QPen(QColor("#2e2c3d"), 1))
             p.drawLine(int(plot.left()), int(y), int(plot.right()), int(y))
             p.setPen(DIM)
             p.drawText(QRectF(4, y - 9, plot.left() - 10, 18),
@@ -2656,68 +2705,69 @@ class HistoryChart(QWidget):
 
 APP_QSS = r"""
 #appwin { background: transparent; }
-QFrame#shell { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0e2027, stop:1 #08131a);
+QFrame#shell { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1b1a24, stop:1 #0f0e15);
                border: 1px solid rgba(34,211,238,150); border-radius: 18px; }
 #apptitle { font-size: 17px; font-weight: 700; }
-QFrame#tabs { background: rgba(255,255,255,8); border: 1px solid #1c3440; border-radius: 12px; }
+QFrame#tabs { background: rgba(255,255,255,8); border: 1px solid #2e2c3d; border-radius: 12px; }
 QPushButton#tab { background: transparent; border: 1px solid transparent; border-radius: 9px;
                   padding: 8px 4px; color: rgba(232,247,251,190); font-size: 13px; }
-QPushButton#tab:hover { background: #14262f; }
+QPushButton#tab:hover { background: #221f2e; }
 QPushButton#tab:checked { border: 1px solid #22d3ee; color: #e8f7fb; background: rgba(34,211,238,30); }
-QLabel#chip { color: #22d3ee; background: rgba(34,211,238,28); border: 1px solid #22d3ee;
-              border-radius: 13px; padding: 3px 12px; font-size: 12px; font-weight: 600; }
+QLabel#chip { color: #2b1d00; border: 1px solid #ffe9a3; border-radius: 13px; padding: 3px 12px;
+              font-size: 12px; font-weight: 700;
+              background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #ffe58a, stop:0.5 #f5c542, stop:1 #c8901a); }
 QPushButton#iconbtn { background: transparent; border: none; padding: 0; font-size: 18px; color: #e8f7fb;
                       min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; border-radius: 14px; }
-QPushButton#iconbtn:hover { background: #16303b; }
+QPushButton#iconbtn:hover { background: #282536; }
 QPushButton#helpbtn { background: transparent; border: 2px solid #e8f7fb; padding: 0; font-size: 13px;
                       font-weight: 700; color: #e8f7fb; min-width: 24px; max-width: 24px; min-height: 24px;
                       max-height: 24px; border-radius: 13px; }
-QPushButton#helpbtn:hover { background: #16303b; }
+QPushButton#helpbtn:hover { background: #282536; }
 QSizeGrip { background: transparent; width: 14px; height: 14px; }
 QLabel { color: #e8f7fb; font-family: "Segoe UI"; font-size: 13px; }
 #brand { font-size: 17px; font-weight: 600; }
 #h1 { font-size: 22px; font-weight: 600; }
 #dim { color: rgba(232,247,251,150); font-size: 12px; }
-#card { background: #111f27; border: 1px solid #1c3440; border-radius: 14px; }
+#card { background: #191822; border: 1px solid #2e2c3d; border-radius: 14px; }
 #cardtitle { font-size: 14px; font-weight: 600; color: #22d3ee; }
 #badge { color: #fbbf24; font-size: 11px; font-weight: 600; }
-QPushButton { font-family: "Segoe UI"; font-size: 13px; color: #e8f7fb; background: #16303b;
-              border: 1px solid #1c3440; border-radius: 8px; padding: 8px 14px; }
-QPushButton:hover { background: #1b3a47; }
-QPushButton:disabled { color: rgba(232,247,251,90); background: #0f1d24; }
+QPushButton { font-family: "Segoe UI"; font-size: 13px; color: #e8f7fb; background: #282536;
+              border: 1px solid #2e2c3d; border-radius: 8px; padding: 8px 14px; }
+QPushButton:hover { background: #332f45; }
+QPushButton:disabled { color: rgba(232,247,251,90); background: #16151e; }
 #primary { background: #22d3ee; color: #06222a; border: none; font-weight: 600; }
 #primary:hover { background: #4fe0f3; }
 #nav { text-align: left; background: transparent; border: none; padding: 10px 12px;
        color: rgba(232,247,251,170); }
-#nav:hover { background: #14262f; }
-#nav:checked { background: #16303b; color: #22d3ee; font-weight: 600; }
+#nav:hover { background: #221f2e; }
+#nav:checked { background: #282536; color: #22d3ee; font-weight: 600; }
 QCheckBox { color: #e8f7fb; font-family: "Segoe UI"; font-size: 13px; spacing: 10px; }
 QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px;
-                       border: 1px solid #2a4b5a; background: #0e1b22; }
+                       border: 1px solid #423e57; background: #13121a; }
 QCheckBox::indicator:checked { background: #22d3ee; border: 1px solid #22d3ee; }
 QCheckBox:disabled { color: rgba(232,247,251,90); }
-QCheckBox::indicator:disabled { background: #0b1419; border: 1px solid #1c3440; }
-QSlider::groove:horizontal { height: 6px; background: #1c3440; border-radius: 3px; }
+QCheckBox::indicator:disabled { background: #0e0d13; border: 1px solid #2e2c3d; }
+QSlider::groove:horizontal { height: 6px; background: #2e2c3d; border-radius: 3px; }
 QSlider::sub-page:horizontal { background: #22d3ee; border-radius: 3px; }
 QSlider::handle:horizontal { width: 16px; height: 16px; margin: -5px 0; border-radius: 8px; background: #e8f7fb; }
-QSpinBox { background: #0e1b22; color: #e8f7fb; border: 1px solid #2a4b5a; border-radius: 6px;
+QSpinBox { background: #13121a; color: #e8f7fb; border: 1px solid #423e57; border-radius: 6px;
            padding: 4px 8px; font-family: "Segoe UI"; font-size: 13px; min-width: 56px; }
-QLineEdit { background: #0e1b22; color: #e8f7fb; border: 1px solid #2a4b5a; border-radius: 6px;
+QLineEdit { background: #13121a; color: #e8f7fb; border: 1px solid #423e57; border-radius: 6px;
             padding: 6px 8px; font-family: "Segoe UI"; font-size: 13px; }
 QLineEdit:focus { border: 1px solid #22d3ee; }
-QComboBox { background: #0e1b22; color: #e8f7fb; border: 1px solid #2a4b5a; border-radius: 6px;
+QComboBox { background: #13121a; color: #e8f7fb; border: 1px solid #423e57; border-radius: 6px;
             padding: 5px 10px; font-family: "Segoe UI"; font-size: 13px; min-width: 150px; }
 QComboBox::drop-down { border: none; width: 22px; }
-QComboBox QAbstractItemView { background: #0e1b22; color: #e8f7fb; border: 1px solid #2a4b5a;
-                              selection-background-color: #16303b; outline: 0; }
+QComboBox QAbstractItemView { background: #13121a; color: #e8f7fb; border: 1px solid #423e57;
+                              selection-background-color: #282536; outline: 0; }
 #big { font-size: 20px; font-weight: 600; color: #22d3ee; }
 QScrollArea { background: transparent; border: none; }
-QListWidget { background: #0e1b22; border: 1px solid #2a4b5a; border-radius: 8px; color: #e8f7fb;
+QListWidget { background: #13121a; border: 1px solid #423e57; border-radius: 8px; color: #e8f7fb;
               font-family: "Segoe UI"; font-size: 13px; outline: 0; }
 QListWidget::item { padding: 8px 10px; }
-QListWidget::item:selected { background: #16303b; color: #22d3ee; }
+QListWidget::item:selected { background: #282536; color: #22d3ee; }
 QScrollBar:vertical { background: transparent; width: 10px; }
-QScrollBar::handle:vertical { background: #24424f; border-radius: 5px; min-height: 30px; }
+QScrollBar::handle:vertical { background: #3a364c; border-radius: 5px; min-height: 30px; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 """
 
@@ -2775,7 +2825,7 @@ class AddDeviceDialog(QDialog):
         self.on_reload = on_reload
         self._por = {}
         self.setWindowTitle(tr("Agregar dispositivo"))
-        self.setStyleSheet(build_qss() + "QDialog { background: #0b1419; }")
+        self.setStyleSheet(build_qss() + "QDialog { background: #0e0d13; }")
         self.setMinimumWidth(480)
         l = QVBoxLayout(self)
         l.setContentsMargins(22, 20, 22, 18)
@@ -3002,7 +3052,7 @@ class AppWindow(QWidget):
         tl.setContentsMargins(4, 4, 4, 4)
         tl.setSpacing(4)
         self.tab_buttons = []
-        for text, page in ((tr("Dispositivos"), 0), (tr("General"), 3), (tr("Diseño"), 2), (tr("Historial"), 1)):
+        for text, page in ((tr("Dispositivos"), 0), (tr("General"), 3), (tr("Diseño"), 2)):
             b = QPushButton(text)
             b.setObjectName("tab")
             b.setCheckable(True)
@@ -3080,6 +3130,7 @@ class AppWindow(QWidget):
         self.cards.history = self.history
         self.cards.help_requested.connect(lambda: self._on_nav(4))
         self.cards.add_requested.connect(self._add_device)
+        self.cards.device_clicked.connect(self._open_device)
         l.addWidget(self._scrolled(self.cards), 1)
         return w
 
@@ -3087,16 +3138,18 @@ class AppWindow(QWidget):
         w, l = self._page_base(tr("Historial"))
         row = QHBoxLayout()
         row.setSpacing(10)
-        row.addWidget(QLabel(tr("Dispositivo")))
-        self.hist_dev = QComboBox()
-        row.addWidget(self.hist_dev)
-        row.addSpacing(10)
-        row.addWidget(QLabel(tr("Período")))
+        back = QPushButton(tr("‹  Volver"))
+        back.clicked.connect(lambda: self._on_nav(0))
+        row.addWidget(back)
+        self.hist_title = QLabel("")
+        self.hist_title.setObjectName("h1")
+        row.addWidget(self.hist_title, 1)
+        self.hist_dev = QComboBox(w)   # oculto: guarda qué dispositivo se está viendo
+        self.hist_dev.hide()
         self.hist_range = QComboBox()
         for label, hours in ((tr("Últimas 24 horas"), 24), (tr("Últimos 3 días"), 72), (tr("Últimos 7 días"), 168)):
             self.hist_range.addItem(label, hours)
         row.addWidget(self.hist_range)
-        row.addStretch(1)
         l.addLayout(row)
 
         card, cl = self._card(tr("Tiempo restante estimado"))
@@ -3112,6 +3165,10 @@ class AppWindow(QWidget):
         self.chart = HistoryChart()
         l.addWidget(self.chart, 1)
 
+        self.hist_stats = QLabel("")
+        self.hist_stats.setObjectName("dim")
+        l.addWidget(self.hist_stats)
+
         foot = QHBoxLayout()
         note = QLabel(tr("El historial se guarda en esta PC (últimos 14 días). En verde: mientras cargaba."))
         note.setObjectName("dim")
@@ -3125,6 +3182,11 @@ class AppWindow(QWidget):
         self.hist_dev.currentIndexChanged.connect(lambda _i: self._refresh_history())
         self.hist_range.currentIndexChanged.connect(lambda _i: self._refresh_history())
         return w
+
+    def _open_device(self, name):
+        self._sync_history_devices()
+        self.hist_dev.setCurrentIndex(self.hist_dev.findData(name))
+        self._on_nav(1)
 
     def _animar(self):
         return bool(self.pill.cfg.get("anim_ventana", True))
@@ -3146,7 +3208,7 @@ class AppWindow(QWidget):
         self.stack.setCurrentIndex(i)
         self._fade(self.stack.currentWidget())
         for b in self.tab_buttons:
-            b.setChecked(b.property("page") == i)
+            b.setChecked(b.property("page") == (0 if i == 1 else i))
         self._refresh_history()
         self._sync_custom()
 
@@ -3360,13 +3422,19 @@ class AppWindow(QWidget):
         name = self.hist_dev.currentData() or ""
         hours = self.hist_range.currentData() or 24
         self.chart.set_data(self.history.series(name, hours) if name else [], hours)
+        self.hist_title.setText(self.prefs.alias(name) if name else "")
+        pts = [q for q in self.history.series(name, hours) if q[0] >= time.time() - hours * 3600]
+        cargas = sum(1 for i, q in enumerate(pts) if q[2] and (i == 0 or not pts[i - 1][2]))
+        self.hist_stats.setText(tr("Mínimo {a}%  ·  Máximo {b}%  ·  Cargas: {c}").format(
+            a=min(q[1] for q in pts), b=max(q[1] for q in pts), c=cargas) if pts else "")
         cur = next((d for d in self._items if d.name == name), None)
         rem = self.history.estimate(name) if name else None
         if not name:
             self.hist_est.setText("—")
             self.hist_note.setText(tr("Todavía no hay dispositivos."))
         elif cur is not None and cur.charging:
-            self.hist_est.setText(tr("⚡ Cargando"))
+            full = self.history.time_to_full(name)
+            self.hist_est.setText(tr("⚡ Cargando") + (f"  ·  {fmt_remaining(full)}" if full else ""))
             self.hist_note.setText(tr("El tiempo restante se calcula cuando el dispositivo está usándose a batería."))
         elif cur is not None and cur.estado != "ok":
             self.hist_est.setText("—")
@@ -3384,13 +3452,13 @@ class AppWindow(QWidget):
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(tr("Borrar historial"))
-        box.setText(tr("¿Borrar todo el historial de batería de todos los dispositivos?"))
+        box.setText(tr("¿Borrar el historial de este dispositivo?"))
         yes = box.addButton(tr("Borrar"), QMessageBox.ButtonRole.DestructiveRole)
         no = box.addButton(tr("Cancelar"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(no)
         box.exec()
         if box.clickedButton() is yes:
-            self.history.clear()
+            self.history.clear(self.hist_dev.currentData())
             self._refresh_history()
             self.refresh()
 
@@ -3581,7 +3649,7 @@ class AppWindow(QWidget):
         if on:
             exp = pr.info.get("vence")
             dias = max(0, int((exp - time.time()) // 86400)) if exp else None
-            self.chip.setText("Pro" + (f" · {dias} d" if dias is not None else ""))
+            self.chip.setText("★ Premium" + (f" · {dias} d" if dias is not None else ""))
         self.chip.setVisible(bool(on))
         if on:
             name, exp = pr.info.get("nombre") or "", pr.info.get("vence")
@@ -3947,6 +4015,15 @@ def main():
     win = AppWindow(pill, refresh, open_profiles_folder, labels, auto, alerts, history, prefs, updater)
     bus.updated.connect(history.record)
     bus.updated.connect(alerts.check)
+
+    def animar_carga():
+        if any(d.charging for d in pill.items):
+            pill.update()
+            if panel.isVisible():
+                panel.update()
+    anim = QTimer(app)
+    anim.timeout.connect(animar_carga)
+    anim.start(80)
     pill.on_zoom_changed = lambda z: (mark_zoom(z), win.sync_zoom(z))
     bus.updated.connect(win.set_items)
 

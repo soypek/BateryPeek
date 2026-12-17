@@ -41,6 +41,11 @@ En la pestaña **Diseño** (se aplica al instante):
 - **Evitar tapar los íconos de las apps:** si lo apagás, la pastilla se queda donde la sueltes.
 - Pasá el mouse por la pastilla para ver cada dispositivo con su porcentaje y el tiempo restante.
 
+## Novedades 1.16
+- Tarjetas con anillo de nivel y color lima; animación mientras carga.
+- Tocá un dispositivo para ver su historial, estadísticas y el tiempo para llenarse.
+- Avisos al empezar a cargar y al llegar al 100%.
+
 ## Si tu dispositivo no aparece
 En la ventana: **Dispositivos > ¿No aparece algún dispositivo? > Agregar dispositivo** (también en la pestaña de ayuda con el botón `?`). Ahí elegís tu dispositivo de la lista, podés **importar un perfil `.json`** o **pedir que lo agreguen** (copia un informe y abre la página de GitHub para pegarlo).
 
