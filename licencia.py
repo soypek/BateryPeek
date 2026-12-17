@@ -15,7 +15,7 @@ import json
 import time
 
 # La completa herramientas/crear_claves.py (pega aca tu clave publica).
-PUBLIC_KEY_HEX = "12386e512e765b9961878bc0f2e437a21bd612a5a599e2483d9cec4d9c308a18"
+PUBLIC_KEY_HEX = "cb0b7520f9d65bee3befe35f7167b309473e41ce706ea2e8b23041c56ed0fbac"
 
 PREFIX = "BPEEK-"
 
