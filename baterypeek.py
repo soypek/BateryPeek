@@ -32,6 +32,7 @@ from pathlib import Path
 
 import actualizador
 import barra
+import especiales
 import licencia
 from PyQt6.QtCore import QLocale, QObject, QRect, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (QActionGroup, QColor, QFont, QFontMetrics, QIcon,
@@ -244,7 +245,7 @@ def tr(text):
     return EN.get(text, text) if LANG == "en" else text
 
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -567,6 +568,7 @@ def reload_profiles():
     _next_try.clear()
     _logged.clear()
     _unexpected.clear()
+    especiales.reiniciar()
 
 
 def build_request(p):
@@ -797,7 +799,9 @@ def collect(demo=False):
         return read_demo()
     now = time.monotonic()
     seen, result = set(), []
-    for item in bluetooth_cached() + read_hid():
+    # los Logitech que ya tienen perfil .json no se leen dos veces
+    con_perfil = {pid for p in get_profiles().values() if _int(p["vid"]) == especiales.LOGI for pid in profile_pids(p)}
+    for item in bluetooth_cached() + read_hid() + especiales.leer(con_perfil, log):
         d = Dev(*item)
         if d.name in seen:
             continue

@@ -46,6 +46,8 @@ Si corrés el programa desde el código, el botón abre la página de la versió
   | SteelSeries | Arctis Nova 7, 7X, Diablo IV, WoW (porcentaje y niveles 0-4) | sin probar |
   | HyperX | Cloud II Wireless (sin dato de carga) | sin probar |
   | HyperX | Cloud Alpha Wireless (sin dato de carga) | sin probar |
+  | Logitech | Mouses y teclados HID++ 2.0 (USB o receptor), se detectan solos | sin probar |
+  | Logitech | G435 (receptores 0ACB y 0ADF) | sin probar |
   | Logitech | G533 | sin probar |
   | Logitech | G535 | sin probar |
   | Logitech | G633, G635, G733, G933, G935 | sin probar |
@@ -63,9 +65,11 @@ Si corrés el programa desde el código, el botón abre la página de la versió
   unos puntos de lo que marca G HUB. Cerrá G HUB (o el programa de Redragon) mientras usás BateryPeek.
 
   **Todavía no se pueden hacer con este formato de perfiles** (necesitan varios pasos o otro tipo de mensajes):
-  los mouses y teclados Logitech (HID++ 2.0 por receptor Lightspeed/Unifying), los mouses Redragon con chip Compx
+  los mouses Redragon con chip Compx
   (M711-PRO, M916, M901P-KS, G49...), Razer, Corsair y otros que primero tienen que "despertar" o preguntar varias
   cosas al dispositivo.
+
+En el G435 la batería se lee cada 5 minutos, porque leerla puede cortar el audio un instante. No informa si está cargando.
 
 **Si tu dispositivo 2,4 GHz no aparece, es porque todavía no tiene perfil.** Cada marca habla con su dongle
 de forma distinta, así que no se puede adivinar. Mirá `perfiles/LEEME.txt` para armar uno y
