@@ -34,6 +34,7 @@ import actualizador
 import barra
 import diagnostico
 import especiales
+import joysticks
 import licencia
 from PyQt6.QtCore import QLocale, QObject, QRect, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (QActionGroup, QColor, QFont, QFontMetrics, QIcon,
@@ -248,7 +249,7 @@ def tr(text):
     return EN.get(text, text) if LANG == "en" else text
 
 
-VERSION = "1.9.0"
+VERSION = "1.10.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -265,8 +266,8 @@ LOW = QColor("#f87171")
 MID = QColor("#fbbf24")
 OK = QColor("#4ade80")
 
-ICONS = {"keyboard": "⌨", "mouse": "🖱", "headset": "🎧", "other": "🔋"}
-KIND_LABEL = {"keyboard": tr("Teclado"), "mouse": tr("Mouse"), "headset": tr("Auriculares"), "other": tr("Batería")}
+ICONS = {"keyboard": "⌨", "mouse": "🖱", "headset": "🎧", "gamepad": "🎮", "other": "🔋"}
+KIND_LABEL = {"keyboard": tr("Teclado"), "mouse": tr("Mouse"), "headset": tr("Auriculares"), "gamepad": "Joystick", "other": tr("Batería")}
 DIM = QColor(232, 247, 251, 150)
 BG_PANEL = QColor(9, 17, 22, 247)
 
@@ -804,7 +805,7 @@ def collect(demo=False):
     seen, result = set(), []
     # los Logitech que ya tienen perfil .json no se leen dos veces
     con_perfil = {pid for p in get_profiles().values() if _int(p["vid"]) == especiales.LOGI for pid in profile_pids(p)}
-    for item in bluetooth_cached() + read_hid() + especiales.leer(con_perfil, log):
+    for item in bluetooth_cached() + read_hid() + especiales.leer(con_perfil, log) + joysticks.leer(log):
         d = Dev(*item)
         if d.name in seen:
             continue
