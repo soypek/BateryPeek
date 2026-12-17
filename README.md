@@ -19,6 +19,8 @@ y se desinstala desde "Aplicaciones" de Windows.
 - Funciona con la barra **abajo, arriba, a la izquierda o a la derecha** (en los costados se dibuja en columna).
 - Si tenés la barra con **ocultar automáticamente**, la pastilla se esconde con ella y reaparece cuando la barra se muestra.
 - Solo acompaña a la barra principal (la del monitor principal).
+- Es **rectangular** y tiene una **luz** (resplandor y línea brillante del lado del borde de la pantalla) que se adapta sola al tamaño de la pastilla y al tema claro u oscuro de la barra de Windows.
+- Se puede **arrastrar** por toda la barra, incluso por arriba de las apps, pero no se queda encima de ellas: al soltarla pasa al hueco libre más cercano (junto a la bandeja o, si hay lugar, a la izquierda de las apps). Nunca tapa la bandeja y, si el espacio se achica, la pastilla también.
 
 Windows puede mostrar "Windows protegió tu PC" porque el programa todavía no está firmado:
 "Más información" > "Ejecutar de todas formas".
@@ -29,6 +31,18 @@ Si hay una, avisa con una notificación y aparece "Instalar actualización" en e
 Ajustes > Actualizaciones. Con un clic baja `BateryPeek-Setup.exe`, comprueba que no esté dañado, lo instala
 en silencio y la app se vuelve a abrir sola. Se puede apagar en Ajustes ("Buscar actualizaciones automáticamente").
 Si corrés el programa desde el código, el botón abre la página de la versión en vez de instalarla.
+
+## Diseño y animaciones
+En la pestaña **Diseño** (se aplica al instante):
+- **Estilo de iconos:** línea moderna, sólido o minimalista.
+- **Efecto al conectar o retirar** un dispositivo: destello de luz, parpadeo o ninguno, y **sonido** opcional.
+- **Luz animada:** respira mientras algo carga y se pone **roja** si hay una batería baja.
+- **Colores del nivel de batería** (alta, media y baja) a gusto. La batería dibujada se vacía según el porcentaje.
+- **Evitar tapar los íconos de las apps:** si lo apagás, la pastilla se queda donde la sueltes.
+- Pasá el mouse por la pastilla para ver cada dispositivo con su porcentaje y el tiempo restante.
+
+## Si tu dispositivo no aparece
+En la ventana: **Dispositivos > ¿No aparece algún dispositivo? > Agregar dispositivo** (también en la pestaña de ayuda con el botón `?`). Ahí elegís tu dispositivo de la lista, podés **importar un perfil `.json`** o **pedir que lo agreguen** (copia un informe y abre la página de GitHub para pegarlo).
 
 ## Dispositivos compatibles
 - Bluetooth: los dispositivos que Windows reporta con batería.
