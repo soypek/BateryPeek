@@ -331,10 +331,12 @@ EN.update({"★ Conseguir Premium": "★ Get Premium", "Estilo de la pastilla": 
            "Autonomía: ≈ {t} por carga": "Battery life: ≈ {t} per charge"})
 DISCORD_URL = "https://discord.gg/QkJ8VeuRYm"
 PILL_STYLES = (("anillos", "Anillos"), ("neon", "Neón"), ("cristal", "Cristal"), ("aurora", "Aurora"),
-               ("bloque", "Bloque"), ("hud", "HUD"), ("franja", "Franja"))
-GRATIS = ("anillos", "bloque")
+               ("bloque", "Bloque"), ("hud", "HUD"), ("franja", "Franja"),
+               ("oceano", "Océano"), ("atardecer", "Atardecer"), ("carbono", "Carbono"), ("doble", "Doble"),
+               ("invisible", "Invisible"))
+GRATIS = ("anillos", "bloque", "invisible")
 RECTOS = ("bloque", "hud", "franja")
-BENEFICIOS = ("Estilos de pastilla: Neón, Cristal, Aurora, HUD y Franja", "Colores y temas de la pastilla y la app",
+BENEFICIOS = ("Todos los estilos de pastilla", "Colores y temas de la pastilla y la app",
               "Modo compacto: solo íconos y porcentaje")
 EN.update(dict(zip(BENEFICIOS, ("Pill styles: Neon, Glass and animated Aurora", "Colors and themes for pill and app",
                                 "Compact mode: icons and percentage only"))))
@@ -355,7 +357,15 @@ EN.update({"Claves": "Keys", "Generar clave Premium": "Create Premium key", "Nom
            "Esa clave es para otra PC.": "That key is for another PC.",
            "Copiar mi código e ir a Discord": "Copy my code and open Discord"})
 
-VERSION = "1.21.0"
+EN.update({"Océano": "Ocean", "Atardecer": "Sunset", "Carbono": "Carbon", "Doble": "Double", "Invisible": "Invisible",
+           "Alto": "Height", "Separación": "Spacing", "Margen": "Padding", "Redondeo": "Roundness", "Opacidad del fondo": "Background opacity",
+           "Restablecer medidas": "Reset sizes", "Todos los estilos de pastilla": "All pill styles",
+           "La pastilla nunca pasa el alto de tu barra de tareas.": "The pill never gets taller than your taskbar."})
+# clave, texto, mínimo, máximo, por defecto
+MEDIDAS = (("pill_alto", "Alto", 30, 46, 36), ("pill_sep", "Separación", 8, 56, 26), ("pill_margen", "Margen", 6, 40, 16),
+           ("pill_radio", "Redondeo", 0, 23, 18), ("pill_opac", "Opacidad del fondo", 20, 100, 100))
+
+VERSION = "1.22.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -1446,6 +1456,7 @@ class Pill(QWidget):
         ICON_STYLE["v"] = self.cfg.get("estilo_iconos", "linea")
         self._fs_hidden = False   # oculta por haber un juego a pantalla completa
         self.zoom = float(self.cfg.get("zoom", 1.0))
+        self.aplicar_medidas()
         self.eff = self.zoom   # zoom realmente aplicado (puede ser menor por la barra)
         self.LW = 100          # ancho lógico
         self.lh = self.LH      # alto lógico (en barras verticales cambia)
@@ -1935,8 +1946,10 @@ class Pill(QWidget):
 
         LH, LW = self.lh, self.LW
         rect = QRectF(1, 1, LW - 2, LH - 2)
-        paint_pill_bg(p, rect, self.RADIO, self.estilo())
-        self._paint_luz(p, rect, 4 if self.estilo() in RECTOS else self.RADIO)
+        p.setOpacity(self.medida("pill_opac") / 100)
+        paint_pill_bg(p, rect, self.radio(), self.estilo())
+        p.setOpacity(1.0)
+        self._paint_luz(p, rect, self.radio())
 
         cy = LH / 2
         p.setFont(self.font_main)
@@ -1988,6 +2001,21 @@ class Pill(QWidget):
         p.drawText(QRectF(x, 0, w, self.lh), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                    f"+{self._extra}")
 
+    def medida(self, key):
+        lo, hi, base = next((m[2], m[3], m[4]) for m in MEDIDAS if m[0] == key)
+        try:
+            return max(lo, min(hi, int(self.cfg.get(key, base))))
+        except (TypeError, ValueError):
+            return base
+
+    def radio(self):
+        if "pill_radio" not in self.cfg and self.estilo() in RECTOS:
+            return 4
+        return self.medida("pill_radio")
+
+    def aplicar_medidas(self):
+        self.LH, self.GAP, self.PAD = self.medida("pill_alto"), self.medida("pill_sep"), self.medida("pill_margen")
+
     def estilo(self):
         e = self.cfg.get("pill_estilo", "anillos")
         return e if self.premium.active or e in GRATIS else "anillos"
@@ -1996,8 +2024,10 @@ class Pill(QWidget):
         """Barra de tareas a la izquierda o a la derecha: una columna (ícono, batería y porcentaje)."""
         LW, LH = self.LW, self.lh
         rect = QRectF(1, 1, LW - 2, LH - 2)
-        paint_pill_bg(p, rect, self.RADIO, self.estilo())
-        self._paint_luz(p, rect, 4 if self.estilo() in RECTOS else self.RADIO)
+        p.setOpacity(self.medida("pill_opac") / 100)
+        paint_pill_bg(p, rect, self.radio(), self.estilo())
+        p.setOpacity(1.0)
+        self._paint_luz(p, rect, self.radio())
         if not self.shown:
             draw_kind_icon(p, "other", QRectF(LW / 2 - 9, LH / 2 - 9, 18, 18), DIM)
             return
@@ -2383,7 +2413,6 @@ class AlertManager:
 def paint_pill_bg(p, rect, radio, estilo):
     t = time.time()
     if estilo in RECTOS:
-        radio = 4
         p.setPen(Qt.PenStyle.NoPen if estilo != "franja" else QPen(QColor(255, 255, 255, 30), 1))
         p.setBrush(QColor(12, 12, 17, 248))
         p.drawRoundedRect(rect, radio, radio)
@@ -2405,6 +2434,39 @@ def paint_pill_bg(p, rect, radio, estilo):
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(CYAN)
                 p.drawRect(QRectF(x0, rect.bottom() - 2.5, x1 - x0, 2.5))
+        return
+    if estilo == "invisible":
+        return
+    if estilo in ("oceano", "atardecer"):
+        g = QLinearGradient(rect.topLeft(), rect.topRight())
+        a, b = ("#0b2a4a", "#0f6b78") if estilo == "oceano" else ("#4a1942", "#a8481f")
+        g.setColorAt(0, QColor(a))
+        g.setColorAt(1, QColor(b))
+        p.setPen(QPen(QColor(255, 255, 255, 60), 1))
+        p.setBrush(QBrush(g))
+        p.drawRoundedRect(rect, radio, radio)
+        return
+    if estilo == "carbono":
+        camino = QPainterPath()
+        camino.addRoundedRect(rect, radio, radio)
+        p.save()
+        p.setClipPath(camino, Qt.ClipOperation.IntersectClip)
+        p.fillRect(rect, QColor(18, 18, 20))
+        p.setPen(QPen(QColor(255, 255, 255, 18), 2))
+        for x in range(int(rect.left() - rect.height()), int(rect.right()), 7):
+            p.drawLine(x, int(rect.bottom()), int(x + rect.height()), int(rect.top()))
+        p.restore()
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor(255, 255, 255, 45), 1))
+        p.drawRoundedRect(rect, radio, radio)
+        return
+    if estilo == "doble":
+        p.setBrush(BG)
+        p.setPen(QPen(CYAN, 1.2))
+        p.drawRoundedRect(rect, radio, radio)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(tint(80), 1))
+        p.drawRoundedRect(rect.adjusted(3, 3, -3, -3), max(0, radio - 3), max(0, radio - 3))
         return
     if estilo == "neon":
         fondo, borde = QColor(6, 6, 10, 250), QColor(CYAN)
@@ -3107,7 +3169,7 @@ class PremiumDialog(QDialog):
         p.drawText(QRectF(0, 66, self.width(), 20), Qt.AlignmentFlag.AlignCenter, tr("Hacé tuya la pastilla."))
         estilo, nombre = PILL_STYLES[1 + int(t / 1.6) % (len(PILL_STYLES) - 1)]
         pill = QRectF(40, 150, 260, 54)
-        paint_pill_bg(p, pill, 27, estilo)
+        paint_pill_bg(p, pill, 6 if estilo in RECTOS else 27, estilo)
         for i, (kind, nivel) in enumerate((("mouse", 82), ("keyboard", 100), ("headset", 46))):
             x = pill.left() + 22 + i * 82
             draw_ring(p, QRectF(x, pill.top() + 13, 28, 28), Dev("", kind, nivel, i == 0))
@@ -3622,6 +3684,25 @@ class AppWindow(QWidget):
             self.estilo_btns[key] = b
             fila.addWidget(b, i // 4, i % 4)
         cl.addLayout(fila)
+        self.medida_sl = {}
+        for key, texto, lo, hi, _base in MEDIDAS:
+            fila_m = QHBoxLayout()
+            et = QLabel(tr(texto))
+            et.setMinimumWidth(140)
+            sl = QSlider(Qt.Orientation.Horizontal)
+            sl.setRange(lo, hi)
+            sl.setValue(self.pill.medida(key))
+            sl.valueChanged.connect(lambda v, k=key: self._set_medida(k, v))
+            self.medida_sl[key] = sl
+            fila_m.addWidget(et)
+            fila_m.addWidget(sl, 1)
+            cl.addLayout(fila_m)
+        nota = QLabel(tr("La pastilla nunca pasa el alto de tu barra de tareas."))
+        nota.setObjectName("dim")
+        cl.addWidget(nota)
+        reset = QPushButton(tr("Restablecer medidas"))
+        reset.clicked.connect(lambda _c=False: self._reset_medidas())
+        cl.addWidget(reset)
         chk = QCheckBox(tr("Aviso al 80% (cuida la batería)"))
         chk.setChecked(bool(self.alerts.cfg.get("aviso_80", False)))
         chk.toggled.connect(lambda v: self.alerts.set("aviso_80", bool(v)))
@@ -4109,6 +4190,23 @@ class AppWindow(QWidget):
 
     def _premium_click(self):
         PremiumDialog(self, self.pill.premium.active).exec()
+
+    def _set_medida(self, key, value):
+        self.pill.cfg[key] = int(value)
+        save_cfg(self.pill.cfg)
+        self.pill.aplicar_medidas()
+        self.pill.place()
+        self.pill.update()
+
+    def _reset_medidas(self):
+        for key, _t, _lo, _hi, base in MEDIDAS:
+            self.medida_sl[key].setValue(base)
+        for key, *_r in MEDIDAS:
+            self.pill.cfg.pop(key, None)
+        save_cfg(self.pill.cfg)
+        self.pill.aplicar_medidas()
+        self.pill.place()
+        self.pill.update()
 
     def _set_estilo(self, key):
         self.pill.cfg["pill_estilo"] = key
