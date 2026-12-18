@@ -386,6 +386,7 @@ SECCIONES = {
     "Actualizaciones": ("Buscar e instalar versiones nuevas.", "Check for and install new versions.", False),
     "Colores y temas": ("Tu licencia Premium y el color de la app.", "Your Premium license and the app color.", False),
     "Modo de pastilla": ("Una pastilla más chica, sin nombres.", "A smaller pill, without names.", False),
+    "Extras": ("Recordatorio para cargar y atajo de teclado.", "Charging reminder and keyboard shortcut.", True),
     "Copia de seguridad": ("Guardá o recuperá tu configuración.", "Save or restore your settings.", False),
 }
 EN["Tocá una sección para abrirla. Los cambios se guardan solos."] = "Tap a section to open it. Changes are saved automatically."
@@ -400,7 +401,12 @@ EN.update({"Galaxia": "Galaxy", "Arcoíris": "Rainbow", "Fuego": "Fire", "Cyber"
 EN.update({"Silenciar 1 h": "Mute 1 h", "Silenciado": "Muted", "Copiar resumen": "Copy summary", "Copiado": "Copied",
            "Exportar historial (CSV)": "Export history (CSV)", "Últimas 24 h": "Last 24 h", "Juntando datos…": "Collecting data…"})
 
-VERSION = "2.3.0"
+EN.update({"Desarrollado por Pek": "Developed by Pek", "Extras": "Extras",
+           "Recordatorio para cargar y atajo de teclado.": "Charging reminder and keyboard shortcut.",
+           "Recordarme cargar a las": "Remind me to charge at", "Ctrl+Alt+B abre BateryPeek": "Ctrl+Alt+B opens BateryPeek",
+           "Antes de que te vayas": "Before you go", "Conviene cargar: {lista}": "Worth charging: {lista}"})
+
+VERSION = "2.4.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -1689,22 +1695,26 @@ class Pill(QWidget):
             h = self._alto_v(min(1, len(items)), len(items) - 1)
             return self._set("compact", items[:1], max(0, len(items) - 1), self.LW_V, h, min(e, disp / h))
         modos = ["compact"] if self.compact else (["full", "short", "compact"] if self.show_labels
-                                                    else ["short", "compact"])
+                                                  else ["short", "compact"])
+        base = (self.GAP, self.PAD)
+        junto = (min(base[0], 12), min(base[1], 8))
         for modo in modos:
-            w = self._ancho(items, modo)
-            if w * z <= disp:
-                return self._set(modo, items, 0, w, self.LH, z)
-        modo = modos[-1]
+            for self.GAP, self.PAD in (base, junto):
+                w = self._ancho(items, modo)
+                if w * z <= disp:
+                    return self._set(modo, items, 0, w, self.LH, z)
+        modo = modos[-1]   # ya quedó con la separación junta
         w = self._ancho(items, modo)
         if disp / w >= self.MIN_EFF:
             return self._set(modo, items, 0, w, self.LH, min(z, disp / w))
         e = min(z, 0.7)
+        orden = sorted(items, key=lambda d: 101 if d.level is None else d.level)   # primero los más bajos
         for n in range(len(items) - 1, 0, -1):
-            w = self._ancho(items[:n], modo) + self._extra_w(len(items) - n)
+            w = self._ancho(orden[:n], modo) + self._extra_w(len(items) - n)
             if w * e <= disp:
-                return self._set(modo, items[:n], len(items) - n, w, self.LH, e)
-        w = self._ancho(items[:1], modo) + self._extra_w(len(items) - 1)
-        return self._set(modo, items[:1], max(0, len(items) - 1), w, self.LH, min(e, disp / w))
+                return self._set(modo, orden[:n], len(items) - n, w, self.LH, e)
+        w = self._ancho(orden[:1], modo) + self._extra_w(len(items) - 1)
+        return self._set(modo, orden[:1], max(0, len(items) - 1), w, self.LH, min(e, disp / w))
 
     def place(self):
         """Coloca la pastilla DENTRO de la barra de tareas, pegada a la bandeja del sistema.
@@ -1734,6 +1744,7 @@ class Pill(QWidget):
         if self._esperando:
             self._sync_visibility()
             return
+        antes_t = self.size()
         self._ajustar(info)
         tb = info.rect
         vertical, ini, _fin, limite, _g = self._eje(info)
@@ -1751,7 +1762,15 @@ class Pill(QWidget):
             x, y = pos, tb.top() + (tb.height() - self.height()) // 2
         x = max(tb.left(), min(x, tb.right() + 1 - self.width()))   # nunca fuera de la barra
         y = max(tb.top(), min(y, tb.bottom() + 1 - self.height()))
-        self.move(x, y)
+        lejos = abs(x - self.x()) + abs(y - self.y())
+        if self.isVisible() and self.size() == antes_t and 3 < lejos < 900 and not getattr(self, "_sin_anim", False):
+            self._anim.setStartValue(self.pos())
+            self._anim.setEndValue(QPoint(x, y))
+            self._anim.setDuration(380)
+            self._anim.setEasingCurve(QEasingCurve.Type.InOutCubic)
+            self._anim.start()
+        else:
+            self.move(x, y)
         self._sync_visibility()
 
     def follow(self):
@@ -2169,12 +2188,14 @@ class Pill(QWidget):
             self._info_drag = self.taskbar_info()   # se consulta una sola vez: hacerlo en cada movimiento traba
 
     def _deslizar(self):
-        """Sigue al mouse con un poco de inercia, a ~120 cuadros por segundo."""
+        """Resorte amortiguado hacia el mouse, a ~120 cuadros por segundo."""
         ahora = time.perf_counter()
-        k = 1 - math.exp(-(ahora - self._t_suave) * 22)
+        dt = min(0.03, ahora - self._t_suave)
         self._t_suave = ahora
-        self._fx += (self._meta.x() - self._fx) * k
-        self._fy += (self._meta.y() - self._fy) * k
+        self._vx += ((self._meta.x() - self._fx) * 520 - self._vx * 42) * dt
+        self._vy += ((self._meta.y() - self._fy) * 520 - self._vy * 42) * dt
+        self._fx += self._vx * dt
+        self._fy += self._vy * dt
         self.move(round(self._fx), round(self._fy))
 
     def _ir_a(self, punto):
@@ -2185,6 +2206,7 @@ class Pill(QWidget):
         self._meta = punto
         if not self._suave.isActive():
             self._fx, self._fy, self._t_suave = float(self.x()), float(self.y()), time.perf_counter()
+            self._vx = self._vy = 0.0
             self._suave.start(8)
 
     def mouseMoveEvent(self, e):
@@ -2251,7 +2273,9 @@ class Pill(QWidget):
         self._zona = self.cfg["zona"]
         save_cfg(self.cfg)
         antes = self.pos()
+        self._sin_anim = True
         self.place()
+        self._sin_anim = False
         despues = self.pos()
         if antes != despues:   # desliza hasta su lugar en vez de saltar
             self.move(antes)
@@ -3774,6 +3798,9 @@ class AppWindow(QWidget):
         ver = QLabel(tr("Versión {v}").format(v=VERSION))
         ver.setObjectName("dim")
         foot.addWidget(ver)
+        firma = QLabel("·  " + tr("Desarrollado por Pek"))
+        firma.setObjectName("dim")
+        foot.addWidget(firma)
         foot.addStretch(1)
         self.foot_ver = ver
         self.foot_upd = QPushButton(tr("↻ Buscar actualización"))
@@ -4424,6 +4451,25 @@ class AppWindow(QWidget):
         cl.addWidget(self.chk_compact)
         l.addWidget(card)
 
+        card, cl = self._card(tr("Extras"))
+        fila_r = QHBoxLayout()
+        rec = QCheckBox(tr("Recordarme cargar a las"))
+        hora = QSpinBox()
+        hora.setRange(0, 23)
+        hora.setSuffix(":00")
+        rec.setChecked(bool(self.pill.cfg.get("rec_on", False)))
+        hora.setValue(int(self.pill.cfg.get("rec_hora", 23)))
+        rec.toggled.connect(lambda v: self._guardar("rec_on", bool(v)))
+        hora.valueChanged.connect(lambda v: self._guardar("rec_hora", int(v)))
+        fila_r.addWidget(rec, 1)
+        fila_r.addWidget(hora)
+        cl.addLayout(fila_r)
+        atajo = QCheckBox(tr("Ctrl+Alt+B abre BateryPeek"))
+        atajo.setChecked(bool(self.pill.cfg.get("atajo", False)))
+        atajo.toggled.connect(lambda v: self._guardar("atajo", bool(v)))
+        cl.addWidget(atajo)
+        l.addWidget(card)
+
         card, cl = self._card(tr("Copia de seguridad"))
         self.copia_msg = QLabel(tr("Guardá tus nombres, orden y diseño en un archivo."))
         self.copia_msg.setObjectName("dim")
@@ -4495,6 +4541,20 @@ class AppWindow(QWidget):
             self.upd_install.setEnabled(not u.busy)
 
     # ---- Premium
+    def _guardar(self, key, value):
+        self.pill.cfg[key] = value
+        save_cfg(self.pill.cfg)
+
+    def revisar_recordatorio(self):
+        cfg, hoy = self.pill.cfg, time.strftime("%Y-%m-%d")
+        if not cfg.get("rec_on") or time.localtime().tm_hour != cfg.get("rec_hora", 23) or cfg.get("rec_dia") == hoy:
+            return
+        bajos = [f"{d.name} {d.level}%" for d in self.prefs.view(self._items)
+                 if d.level is not None and d.level <= 50 and not d.charging]
+        if bajos and time.time() >= self.alerts.mudo_hasta:
+            self._guardar("rec_dia", hoy)
+            self.alerts.notify(tr("Antes de que te vayas"), tr("Conviene cargar: {lista}").format(lista=", ".join(bajos)))
+
     def _silenciar(self):
         activo = time.time() < self.alerts.mudo_hasta
         self.alerts.mudo_hasta = 0.0 if activo else time.time() + 3600
@@ -4999,6 +5059,23 @@ def main():
         pill.cfg, lambda t, m: tray.showMessage(t, m, QSystemTrayIcon.MessageIcon.Warning, 8000), prefs)
     win = AppWindow(pill, refresh, open_profiles_folder, labels, auto, alerts, history, prefs, updater)
     app.installEventFilter(Rueda(win))
+    recordar = QTimer(app)
+    recordar.timeout.connect(win.revisar_recordatorio)
+    recordar.start(30_000)
+    if sys.platform == "win32":
+        import ctypes
+        antes = [False]
+
+        def mirar_atajo():
+            if not pill.cfg.get("atajo"):
+                return
+            ahora = all(ctypes.windll.user32.GetAsyncKeyState(k) & 0x8000 for k in (0x11, 0x12, 0x42))
+            if ahora and not antes[0]:
+                open_app()
+            antes[0] = ahora
+        teclas = QTimer(app)
+        teclas.timeout.connect(mirar_atajo)
+        teclas.start(60)
     for tecla, i in (("Esc", -1), ("Ctrl+1", 0), ("Ctrl+2", 1), ("Ctrl+3", 2)):
         QShortcut(QKeySequence(tecla), win,
                   lambda i=i: win.hide() if i < 0 else (win.tab_buttons[i].click() if i < len(win.tab_buttons) else None))
