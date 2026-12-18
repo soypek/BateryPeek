@@ -392,7 +392,9 @@ EN.update({es: en for es, en, _a in SECCIONES.values()})
 EN.update({"Batería alta": "Good battery", "Batería media": "Medium battery", "Cargalo pronto": "Charge it soon",
            "Con batería": "On battery"})
 
-VERSION = "2.0.0"
+EN["Todo a la vista. Los cambios se guardan solos."] = "Everything in sight. Changes are saved automatically."
+
+VERSION = "2.1.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -2676,7 +2678,7 @@ class CardsView(QWidget):
         rows, self._col, y = [], {}, self.PAD
 
         def grilla(lista, y):
-            cols = max(1, min(len(lista), 3 if self.width() >= 620 else 2))
+            cols = max(1, min(len(lista), max(2, self.width() // 240)))
             ancho = (self.width() - 2 * self.PAD) / cols
             for n, d in enumerate(lista):
                 self._col[len(rows)] = (self.PAD + (n % cols) * ancho, ancho)
@@ -3527,8 +3529,8 @@ class AppWindow(QWidget):
         self.setWindowIcon(tray_icon())
         self.setStyleSheet(build_qss())
         libre = QApplication.primaryScreen().availableGeometry()
-        self.setMinimumSize(min(640, libre.width()), min(560, libre.height()))
-        self.resize(min(760, libre.width() - 20), min(800, libre.height() - 20))
+        self.setMinimumSize(min(900, libre.width()), min(540, libre.height()))
+        self.resize(min(1080, libre.width() - 20), min(700, libre.height() - 20))
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -3612,6 +3614,7 @@ class AppWindow(QWidget):
             for b in self.tab_buttons:
                 if b.property("page") == 9:
                     b.setProperty("page", i)
+        self._dos_columnas()
         col.addWidget(self.stack, 1)
 
         foot = QHBoxLayout()
@@ -3654,30 +3657,18 @@ class AppWindow(QWidget):
             t.setObjectName("cardtitle")
             l.addWidget(t)
             return f, l
-        desc, abierta = info
         l.setSpacing(6)
-        cab = QPushButton()
-        cab.setCheckable(True)
-        cab.setChecked(abierta)
-        cab.setCursor(Qt.CursorShape.PointingHandCursor)
-        cab.setStyleSheet("QPushButton, QPushButton:hover, QPushButton:checked { background: transparent; border: none;"
-                          " text-align: left; padding: 0; font-size: 15px; font-weight: 700; color: #e8f7fb; }")
-        ayuda = QLabel(tr(desc))
+        t = QLabel(title)
+        t.setStyleSheet("font-size: 15px; font-weight: 700; color: #e8f7fb;")
+        ayuda = QLabel(tr(info[0]))
         ayuda.setObjectName("dim")
         ayuda.setWordWrap(True)
         cuerpo = QWidget()
         cl = QVBoxLayout(cuerpo)
         cl.setContentsMargins(0, 10, 0, 0)
         cl.setSpacing(12)
-
-        def abrir(on):
-            cab.setText(("▾   " if on else "▸   ") + title)
-            cuerpo.setVisible(on)
-
-        cab.toggled.connect(abrir)
-        for x in (cab, ayuda, cuerpo):
+        for x in (t, ayuda, cuerpo):
             l.addWidget(x)
-        abrir(abierta)
         return f, cl
 
     @staticmethod
@@ -3809,7 +3800,7 @@ class AppWindow(QWidget):
 
     def _page_custom(self):
         w, l = self._page_base(tr("Personalizar"))
-        d = QLabel(tr("Tocá una sección para abrirla. Los cambios se guardan solos."))
+        d = QLabel(tr("Todo a la vista. Los cambios se guardan solos."))
         d.setWordWrap(True)
         d.setObjectName("dim")
         l.addWidget(d)
@@ -4342,6 +4333,34 @@ class AppWindow(QWidget):
             self.upd_install.setEnabled(not u.busy)
 
     # ---- Premium
+    def _dos_columnas(self):
+        for i in range(self.stack.count()):
+            pagina = self.stack.widget(i)
+            if isinstance(pagina, QScrollArea):
+                pagina = pagina.widget()
+            lay = pagina.layout()
+            if pagina is self._history_page or self._history_page.isAncestorOf(pagina) or lay is None:
+                continue
+            tarjetas = [(n, lay.itemAt(n).widget()) for n in range(lay.count())]
+            tarjetas = [(n, w) for n, w in tarjetas if w is not None and w.objectName() == "card"]
+            if len(tarjetas) < 2:
+                continue
+            donde = tarjetas[0][0]
+            fila = QHBoxLayout()
+            fila.setSpacing(14)
+            columnas, altos = [QVBoxLayout(), QVBoxLayout()], [0, 0]
+            for c in columnas:
+                c.setSpacing(14)
+                fila.addLayout(c, 1)
+            for _n, w in tarjetas:
+                lay.removeWidget(w)
+                k = 0 if altos[0] <= altos[1] else 1   # a la columna más corta
+                columnas[k].addWidget(w)
+                altos[k] += w.sizeHint().height()
+            for c in columnas:
+                c.addStretch(1)
+            lay.insertLayout(donde, fila)
+
     def _page_keys(self):
         w, l = self._page_base(tr("Claves"))
         card, cl = self._card(tr("Generar clave Premium"))
