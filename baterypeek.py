@@ -337,7 +337,8 @@ DISCORD_URL = "https://discord.gg/QkJ8VeuRYm"
 PILL_STYLES = (("anillos", "Anillos"), ("neon", "Neón"), ("cristal", "Cristal"), ("aurora", "Aurora"),
                ("bloque", "Bloque"), ("hud", "HUD"), ("franja", "Franja"),
                ("oceano", "Océano"), ("atardecer", "Atardecer"), ("carbono", "Carbono"), ("doble", "Doble"),
-               ("invisible", "Invisible"))
+               ("invisible", "Invisible"),
+               ("galaxia", "Galaxia"), ("arcoiris", "Arcoíris"), ("fuego", "Fuego"), ("cyber", "Cyber"), ("lima", "Lima"))
 GRATIS = ("anillos", "bloque", "invisible")
 RECTOS = ("bloque", "hud", "franja")
 BENEFICIOS = ("Todos los estilos de pastilla", "Colores y temas de la pastilla y la app",
@@ -394,7 +395,9 @@ EN.update({"Batería alta": "Good battery", "Batería media": "Medium battery", 
 
 EN["Todo a la vista. Los cambios se guardan solos."] = "Everything in sight. Changes are saved automatically."
 
-VERSION = "2.1.0"
+EN.update({"Galaxia": "Galaxy", "Arcoíris": "Rainbow", "Fuego": "Fire", "Cyber": "Cyber", "Lima": "Lime"})
+
+VERSION = "2.2.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -2466,6 +2469,53 @@ def paint_pill_bg(p, rect, radio, estilo):
         return
     if estilo == "invisible":
         return
+    if estilo in ("galaxia", "arcoiris", "fuego", "cyber", "lima"):
+        camino = QPainterPath()
+        if estilo == "cyber":   # esquinas cortadas
+            x0, y0, x1, y1, c = rect.left(), rect.top(), rect.right(), rect.bottom(), 11
+            camino.moveTo(x0 + c, y0)
+            for x, y in ((x1, y0), (x1, y1 - c), (x1 - c, y1), (x0, y1), (x0, y0 + c)):
+                camino.lineTo(x, y)
+            camino.closeSubpath()
+        else:
+            camino.addRoundedRect(rect, radio, radio)
+        g = QLinearGradient(rect.topLeft(), rect.topRight())
+        borde = QPen(QColor(255, 255, 255, 40), 1)
+        if estilo == "galaxia":
+            g.setColorAt(0, QColor("#0b0822"))
+            g.setColorAt(0.5, QColor("#2a1256"))
+            g.setColorAt(1, QColor("#081a33"))
+        elif estilo == "fuego":
+            g.setColorAt(0, QColor("#2a0802"))
+            g.setColorAt(0.5 + 0.3 * math.sin(t * 2), QColor("#8a2806"))
+            g.setColorAt(1, QColor("#2a0802"))
+            borde = QPen(QColor(255, 140, 40, int(160 + 80 * math.sin(t * 5))), 1.5)
+        elif estilo == "lima":
+            g.setColorAt(0, QColor("#2c3a05"))
+            g.setColorAt(1, QColor("#141a04"))
+            borde = QPen(CYAN, 1.8)
+        else:
+            g.setColorAt(0, QColor(10, 10, 16))
+            g.setColorAt(1, QColor(10, 10, 16))
+            if estilo == "cyber":
+                borde = QPen(QColor("#fcee0a"), 1.8)
+            else:
+                arco = QConicalGradient(rect.center(), (t * 90) % 360)
+                for n in range(7):
+                    arco.setColorAt(n / 6, QColor.fromHsv((n * 60) % 360, 220, 255))
+                borde = QPen(QBrush(arco), 2.4)
+        p.setPen(borde)
+        p.setBrush(QBrush(g))
+        p.drawPath(camino)
+        if estilo == "galaxia":
+            p.setPen(Qt.PenStyle.NoPen)
+            for n in range(26):
+                p.setBrush(QColor(255, 255, 255, int(70 + 70 * math.sin(t * 3 + n))))
+                p.drawEllipse(QRectF(rect.left() + 6 + (n * 53) % max(1, int(rect.width() - 12)),
+                                     rect.top() + 4 + (n * 17) % max(1, int(rect.height() - 8)), 1.6, 1.6))
+        elif estilo == "cyber":
+            p.fillRect(QRectF(rect.left() + 14, rect.bottom() - 3, 30, 3), QColor("#ff2a6d"))
+        return
     if estilo in ("oceano", "atardecer"):
         g = QLinearGradient(rect.topLeft(), rect.topRight())
         a, b = ("#0b2a4a", "#0f6b78") if estilo == "oceano" else ("#4a1942", "#a8481f")
@@ -2670,7 +2720,7 @@ class CardsView(QWidget):
     def _off(d):
         return d.estado == "apagado"
 
-    ORB_H = 262
+    ORB_H = 100
 
     def _fit(self):
         conn = [d for d in self.items if not self._off(d)]
@@ -2678,7 +2728,7 @@ class CardsView(QWidget):
         rows, self._col, y = [], {}, self.PAD
 
         def grilla(lista, y):
-            cols = max(1, min(len(lista), max(2, self.width() // 240)))
+            cols = 1
             ancho = (self.width() - 2 * self.PAD) / cols
             for n, d in enumerate(lista):
                 self._col[len(rows)] = (self.PAD + (n % cols) * ancho, ancho)
@@ -2797,7 +2847,7 @@ class CardsView(QWidget):
                 x0, ancho = self._col.get(idx, (0, W))
                 p.save()
                 p.translate(x0 + ancho / 2, y + h / 2)
-                esc = max(0.01, rebote) * (1 + 0.05 * h_)
+                esc = max(0.01, rebote) * (1 + 0.012 * h_)
                 p.scale(esc, esc)
                 self._paint_card(p, QRectF(-ancho / 2, -h / 2, ancho, h), data, idx == self._hover)
                 p.restore()
@@ -2826,76 +2876,56 @@ class CardsView(QWidget):
         t = time.time()
         col = QColor(OK) if d.charging else level_color(d.level)
         p.setOpacity(1.0 if d.estado == "ok" else 0.45)
-        lado = min(178.0, r.width() - 26)
-        o = QRectF(-lado / 2, r.top() + 14, lado, lado)
-
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        if d.charging or (d.level is not None and d.level <= 15):   # ondas que se expanden
-            for n in range(2):
-                f = (t * 0.6 + n * 0.5) % 1.0
-                c = QColor(col)
-                c.setAlpha(int(120 * (1 - f)))
-                p.setPen(QPen(c, 2))
-                p.drawEllipse(o.adjusted(-14 * f, -14 * f, 14 * f, 14 * f))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(255, 255, 255, 20 if hover else 10))
-        p.drawEllipse(o)
-
-        if d.level is not None:   # líquido: el nivel de agua es la batería
-            circulo = QPainterPath()
-            circulo.addEllipse(o.adjusted(5, 5, -5, -5))
+        r = r.adjusted(2, 6, -2, -6)
+        forma = QPainterPath()
+        forma.addRoundedRect(r, 14, 14)
+        p.fillPath(forma, QColor(255, 255, 255, 20 if hover else 11))
+        if d.level is not None:   # la fila entera es la batería
+            ancho = r.width() * d.level / 100 * self._a
             p.save()
-            p.setClipPath(circulo)
-            base = o.bottom() - lado * d.level / 100 * self._a
-            for fase, alfa, alto in ((0.0, 70, 7), (2.4, 120, 5)):
-                ola = QPainterPath()
-                ola.moveTo(o.left(), o.bottom())
-                for n in range(31):
-                    x = o.left() + lado * n / 30
-                    ola.lineTo(x, base + alto * math.sin(n / 30 * 7 + t * 2.4 + fase))
-                ola.lineTo(o.right(), o.bottom())
-                c = QColor(col)
-                c.setAlpha(alfa)
-                p.setBrush(c)
-                p.drawPath(ola)
-            if d.charging:   # burbujas
-                p.setBrush(QColor(255, 255, 255, 140))
-                for n in range(9):
-                    f = (t * (0.25 + n % 3 * 0.1) + n * 0.37) % 1.0
-                    bx = o.left() + lado * (0.18 + (n * 0.29) % 0.64)
-                    p.drawEllipse(QRectF(bx, o.bottom() - f * (o.bottom() - base), 4 + n % 3, 4 + n % 3))
+            p.setClipPath(forma, Qt.ClipOperation.IntersectClip)
+            g = QLinearGradient(r.left(), 0, r.left() + max(1.0, ancho), 0)
+            c = QColor(col)
+            c.setAlpha(18)
+            g.setColorAt(0, c)
+            c.setAlpha(110)
+            g.setColorAt(1, c)
+            p.fillRect(QRectF(r.left(), r.top(), ancho, r.height()), QBrush(g))
+            p.fillRect(QRectF(r.left() + ancho - 3, r.top(), 3, r.height()), col)
+            if d.charging:   # franjas de energía que avanzan
+                p.setClipRect(QRectF(r.left(), r.top(), ancho, r.height()), Qt.ClipOperation.IntersectClip)
+                p.setPen(QPen(QColor(255, 255, 255, 38), 9))
+                x = r.left() - r.height() + (t * 45) % 34
+                while x < r.left() + ancho:
+                    p.drawLine(int(x), int(r.bottom() + 4), int(x + r.height()), int(r.top() - 4))
+                    x += 34
             p.restore()
+        draw_kind_icon(p, d.kind, QRectF(r.left() + 22, r.center().y() - 14, 28, 28), TEXT)
 
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        c = QColor(col)
-        c.setAlpha(210 if hover else 120)
-        p.setPen(QPen(c, 2))
-        p.drawEllipse(o)
-        draw_kind_icon(p, d.kind, QRectF(-12, o.top() + 32, 24, 24), TEXT)
-        p.setFont(QFont("Segoe UI", 30, QFont.Weight.Light))
-        p.setPen(TEXT)
-        p.drawText(o.adjusted(0, 22, 0, 0), Qt.AlignmentFlag.AlignCenter,
-                   level_text(d) if d.level is None else f"{round(d.level * self._a)}%")
-
-        p.setFont(self.f_name)
-        ancho = int(r.width() - 12)
-        p.drawText(QRectF(r.left() + 6, o.bottom() + 16, ancho, 22), Qt.AlignmentFlag.AlignCenter,
-                   QFontMetrics(self.f_name).elidedText(d.name, Qt.TextElideMode.ElideRight, ancho))
+        tx, ancho_t = r.left() + 72, int(r.width() - 220)
         key, texto, color = d.key or d.name, KIND_LABEL.get(d.kind, tr("Batería")), DIM
         if d.estado == "apagado":
             texto = tr("Desconectado")
         elif d.estado == "sin_respuesta":
             texto = tr("Inactivo · último valor")
         elif d.charging:
-            texto, color = tr("⚡ Cargando"), OK
+            texto, color = tr("⚡ Cargando"), TEXT
         elif self.history and self.history.estimate(key):
             texto = tr("{t} restantes").format(t=fmt_remaining(self.history.estimate(key)))
         elif d.level is not None and d.level <= 20:
             texto, color = tr("Cargalo pronto"), col
+        p.setFont(self.f_name)
+        p.setPen(TEXT)
+        p.drawText(QRectF(tx, r.center().y() - 23, ancho_t, 23), Qt.AlignmentFlag.AlignVCenter,
+                   QFontMetrics(self.f_name).elidedText(d.name, Qt.TextElideMode.ElideRight, ancho_t))
         p.setFont(self.f_sub)
         p.setPen(color)
-        p.drawText(QRectF(r.left() + 6, o.bottom() + 40, ancho, 20), Qt.AlignmentFlag.AlignCenter,
-                   QFontMetrics(self.f_sub).elidedText(texto, Qt.TextElideMode.ElideRight, ancho))
+        p.drawText(QRectF(tx, r.center().y() + 2, ancho_t, 20), Qt.AlignmentFlag.AlignVCenter, texto)
+        p.setFont(QFont("Segoe UI", 28, QFont.Weight.Light))
+        p.setPen(TEXT)
+        p.drawText(QRectF(r.right() - 160, r.top(), 138, r.height()),
+                   Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
+                   level_text(d) if d.level is None else f"{round(d.level * self._a)}%")
         p.setOpacity(1.0)
 
     def showEvent(self, e):
@@ -3191,6 +3221,65 @@ QPushButton#tab:checked { background: transparent; color: #ffffff; }
 #card { background: rgba(255,255,255,7); }
 #apptitle { font-size: 22px; font-weight: 300; }
 """
+
+
+class BotonOro(QPushButton):
+    """Botón dorado: halo que late, brillo que lo cruza y destellos."""
+
+    def __init__(self):
+        super().__init__("")
+        self.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+        self.setFixedHeight(42)
+        timer = QTimer(self)
+        timer.timeout.connect(lambda: self.isVisible() and self.update())
+        timer.start(30)
+
+    def sizeHint(self):
+        return QSize(QFontMetrics(self.font()).horizontalAdvance(self.text()) + 52, 42)
+
+    def setText(self, texto):
+        super().setText(texto)
+        self.setMinimumWidth(self.sizeHint().width())
+        self.updateGeometry()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        t = time.time()
+        r = QRectF(self.rect()).adjusted(6, 6, -6, -6)
+        pulso = 0.5 + 0.5 * math.sin(t * 3.2)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        for n in range(1, 6):   # halo
+            p.setPen(QPen(QColor(255, 196, 50, int((20 + 45 * pulso) / n)), n * 2))
+            p.drawRoundedRect(r, 15, 15)
+        g = QLinearGradient(r.topLeft(), r.bottomRight())
+        for pos, c in ((0, "#fff0a8"), (0.45, "#f7c531"), (1, "#e2850f")):
+            g.setColorAt(pos, QColor(c))
+        forma = QPainterPath()
+        forma.addRoundedRect(r, 15, 15)
+        p.fillPath(forma, QBrush(g))
+        p.save()
+        p.setClipPath(forma)
+        x = r.left() - 50 + (t * 0.7 % 1.0) * (r.width() + 100)
+        brillo = QPainterPath()
+        brillo.moveTo(x, r.bottom())
+        for px, py in ((x + 14, r.top()), (x + 34, r.top()), (x + 20, r.bottom())):
+            brillo.lineTo(px, py)
+        p.fillPath(brillo, QColor(255, 255, 255, 170))
+        p.restore()
+        p.setPen(QColor("#2b1a00"))
+        p.drawText(r, Qt.AlignmentFlag.AlignCenter, self.text())
+        p.setPen(Qt.PenStyle.NoPen)
+        for i, (fx, fy) in enumerate(((0.04, 0.18), (0.93, 0.12), (0.86, 0.86))):   # destellos
+            f = max(0.0, math.sin(t * 3 + i * 2.1))
+            cx, cy, l = self.width() * fx, self.height() * fy, 6 * f
+            p.setBrush(QColor(255, 250, 220, int(255 * f)))
+            estrella = QPainterPath()
+            estrella.moveTo(cx, cy - l)
+            for px, py in ((cx + l / 4, cy - l / 4), (cx + l, cy), (cx + l / 4, cy + l / 4), (cx, cy + l),
+                           (cx - l / 4, cy + l / 4), (cx - l, cy), (cx - l / 4, cy - l / 4)):
+                estrella.lineTo(px, py)
+            p.drawPath(estrella)
 
 
 class PremiumDialog(QDialog):
@@ -3560,7 +3649,7 @@ class AppWindow(QWidget):
         tcol.addWidget(self.subtitle)
         hl.addLayout(tcol)
         hl.addStretch(1)
-        self.chip = QPushButton("")
+        self.chip = BotonOro()
         self.chip.setCursor(Qt.CursorShape.PointingHandCursor)
         self.chip.clicked.connect(lambda _c=False: self._premium_click())
         self.chip.setObjectName("chip")
@@ -4819,7 +4908,7 @@ def main():
     bus.updated.connect(alerts.check)
 
     def animar_carga():
-        if pill.estilo() in ("neon", "aurora", "franja") or any(d.charging for d in pill.items):
+        if pill.estilo() in ("neon", "aurora", "franja", "galaxia", "arcoiris", "fuego") or any(d.charging for d in pill.items):
             pill.update()
             if panel.isVisible():
                 panel.update()
