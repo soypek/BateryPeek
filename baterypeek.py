@@ -40,17 +40,21 @@ import especiales
 import joysticks
 import perfiles_online
 import licencia
+from PyQt6.QtCore import QEvent
 from PyQt6.QtCore import QPoint
 from PyQt6.QtCore import QSize
 from PyQt6.QtCore import QUrl
 from PyQt6.QtCore import (QEasingCurve, QLocale, QObject, QPointF, QPropertyAnimation, QRect, QRectF, Qt, QTimer,
                           QVariantAnimation, pyqtSignal)
+from PyQt6.QtGui import QKeySequence
+from PyQt6.QtGui import QShortcut
 from PyQt6.QtGui import QRadialGradient
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtGui import QBrush
 from PyQt6.QtGui import QConicalGradient
 from PyQt6.QtGui import (QActionGroup, QBrush, QColor, QFont, QFontMetrics, QIcon, QLinearGradient,
                          QPainter, QPainterPath, QPen, QPixmap)
+from PyQt6.QtWidgets import QScrollBar
 from PyQt6.QtWidgets import QAbstractItemView
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog,
                              QFrame, QGraphicsOpacityEffect, QGridLayout, QListWidget, QListWidgetItem,
@@ -365,7 +369,13 @@ EN.update({"Océano": "Ocean", "Atardecer": "Sunset", "Carbono": "Carbon", "Dobl
 MEDIDAS = (("pill_alto", "Alto", 30, 46, 36), ("pill_sep", "Separación", 8, 56, 26), ("pill_margen", "Margen", 6, 40, 16),
            ("pill_radio", "Redondeo", 0, 23, 18), ("pill_opac", "Opacidad del fondo", 20, 100, 100))
 
-VERSION = "1.22.0"
+EN.update({"  ·  más bajo: {n} {p}%": "  ·  lowest: {n} {p}%", "Copia de seguridad": "Backup",
+           "Guardá tus nombres, orden y diseño en un archivo.": "Save your names, order and design to a file.",
+           "Guardar copia": "Save backup", "Cargar copia": "Load backup", "Copia guardada.": "Backup saved.",
+           "Copia cargada. Cerrá y volvé a abrir BateryPeek.": "Backup loaded. Close and reopen BateryPeek.",
+           "Ese archivo no es una copia válida.": "That file is not a valid backup."})
+
+VERSION = "1.23.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -3030,6 +3040,43 @@ QMenu::separator { height: 1px; background: #2e2c3d; margin: 5px 10px; }
 """
 
 
+class Rueda(QObject):
+    """La rueda siempre desplaza la página (con suavidad): nunca cambia listas, números ni barras."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win, self.anims = win, {}
+
+    def eventFilter(self, obj, e):
+        if e.type() != QEvent.Type.Wheel or not isinstance(obj, QWidget) or isinstance(obj, QScrollBar):
+            return False
+        if obj.window() is not self.win:   # la lista desplegada de un combo es otra ventana
+            return False
+        area = obj
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is None:
+            return False
+        bar = area.verticalScrollBar()
+        anim = self.anims.get(bar)
+        if anim is None:
+            anim = self.anims[bar] = QPropertyAnimation(bar, b"value", self)
+            anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+            anim.setDuration(240)
+        if not e.pixelDelta().isNull() and e.angleDelta().y() % 120:   # panel táctil: ya es suave
+            anim.stop()
+            bar.setValue(bar.value() - e.pixelDelta().y())
+        else:
+            desde = anim.endValue() if anim.state() == QPropertyAnimation.State.Running else bar.value()
+            hasta = max(bar.minimum(), min(bar.maximum(), int(desde - e.angleDelta().y() * 0.8)))
+            anim.stop()
+            anim.setStartValue(bar.value())
+            anim.setEndValue(hasta)
+            anim.start()
+        e.accept()
+        return True
+
+
 class Fondo(QFrame):
     """Marco de la ventana con luces de color que flotan y puntitos que suben."""
 
@@ -4119,9 +4166,52 @@ class AppWindow(QWidget):
         cl.addWidget(self.chk_compact)
         l.addWidget(card)
 
+        card, cl = self._card(tr("Copia de seguridad"))
+        self.copia_msg = QLabel(tr("Guardá tus nombres, orden y diseño en un archivo."))
+        self.copia_msg.setObjectName("dim")
+        self.copia_msg.setWordWrap(True)
+        cl.addWidget(self.copia_msg)
+        fila_c = QHBoxLayout()
+        for texto, accion in ((tr("Guardar copia"), self._guardar_copia), (tr("Cargar copia"), self._cargar_copia)):
+            b = QPushButton(texto)
+            b.clicked.connect(lambda _c=False, a=accion: a())
+            fila_c.addWidget(b)
+        cl.addLayout(fila_c)
+        l.addWidget(card)
+
         self._sync_premium()
         l.addStretch(1)
         return w
+
+    def _guardar_copia(self):
+        ruta = QFileDialog.getSaveFileName(self, APP_NAME, "BateryPeek-copia.json", "JSON (*.json)")[0]
+        if not ruta:
+            return
+        datos = {k: v for k, v in self.pill.cfg.items() if k != "license"}
+        with open(ruta, "w", encoding="utf-8") as fh:
+            json.dump(datos, fh, ensure_ascii=False, indent=1)
+        self.copia_msg.setText(tr("Copia guardada."))
+
+    def _cargar_copia(self):
+        ruta = QFileDialog.getOpenFileName(self, APP_NAME, "", "JSON (*.json)")[0]
+        if not ruta:
+            return
+        try:
+            with open(ruta, encoding="utf-8-sig") as fh:
+                datos = json.load(fh)
+            datos.pop("license", None)
+            equipos, orden = datos.pop("devices", {}), datos.pop("device_order", [])
+            if not isinstance(equipos, dict) or not isinstance(orden, list):
+                raise ValueError
+        except (OSError, ValueError, AttributeError):
+            self.copia_msg.setText(tr("Ese archivo no es una copia válida."))
+            return
+        self.pill.cfg.update(datos)
+        self.prefs.data.clear()
+        self.prefs.data.update(equipos)
+        self.prefs.order[:] = orden
+        save_cfg(self.pill.cfg)
+        self.copia_msg.setText(tr("Copia cargada. Cerrá y volvé a abrir BateryPeek."))
 
     def _sync_update(self):
         u = self.updater
@@ -4419,8 +4509,12 @@ class AppWindow(QWidget):
     # ---- datos
     def _update_head(self):
         n = sum(1 for d in self.prefs.view(self._items) if d.estado != "apagado")
-        self.subtitle.setText(tr("1 dispositivo conectado") if n == 1
-                              else tr("{n} dispositivos conectados").format(n=n))
+        texto = tr("1 dispositivo conectado") if n == 1 else tr("{n} dispositivos conectados").format(n=n)
+        vivos = [d for d in self.prefs.view(self._items) if d.estado == "ok" and d.level is not None and not d.charging]
+        if len(vivos) > 1:
+            bajo = min(vivos, key=lambda d: d.level)
+            texto += tr("  ·  más bajo: {n} {p}%").format(n=bajo.name, p=bajo.level)
+        self.subtitle.setText(texto)
 
     def set_items(self, items):
         self._items = list(items)
@@ -4592,6 +4686,10 @@ def main():
     alerts = AlertManager(
         pill.cfg, lambda t, m: tray.showMessage(t, m, QSystemTrayIcon.MessageIcon.Warning, 8000), prefs)
     win = AppWindow(pill, refresh, open_profiles_folder, labels, auto, alerts, history, prefs, updater)
+    app.installEventFilter(Rueda(win))
+    for tecla, i in (("Esc", -1), ("Ctrl+1", 0), ("Ctrl+2", 1), ("Ctrl+3", 2)):
+        QShortcut(QKeySequence(tecla), win,
+                  lambda i=i: win.hide() if i < 0 else (win.tab_buttons[i].click() if i < len(win.tab_buttons) else None))
     bus.updated.connect(history.record)
     bus.updated.connect(alerts.check)
 
