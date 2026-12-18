@@ -338,7 +338,8 @@ PILL_STYLES = (("anillos", "Anillos"), ("neon", "Neón"), ("cristal", "Cristal")
                ("bloque", "Bloque"), ("hud", "HUD"), ("franja", "Franja"),
                ("oceano", "Océano"), ("atardecer", "Atardecer"), ("carbono", "Carbono"), ("doble", "Doble"),
                ("invisible", "Invisible"),
-               ("galaxia", "Galaxia"), ("arcoiris", "Arcoíris"), ("fuego", "Fuego"), ("cyber", "Cyber"), ("lima", "Lima"))
+               ("galaxia", "Galaxia"), ("arcoiris", "Arcoíris"), ("fuego", "Fuego"), ("cyber", "Cyber"), ("lima", "Lima"),
+               ("hielo", "Hielo"), ("sakura", "Sakura"), ("matrix", "Matrix"), ("retro", "Retro"), ("oro", "Oro"), ("dual", "Dual"))
 GRATIS = ("anillos", "bloque", "invisible")
 RECTOS = ("bloque", "hud", "franja")
 BENEFICIOS = ("Todos los estilos de pastilla", "Colores y temas de la pastilla y la app",
@@ -406,7 +407,11 @@ EN.update({"Desarrollado por Pek": "Developed by Pek", "Extras": "Extras",
            "Recordarme cargar a las": "Remind me to charge at", "Ctrl+Alt+B abre BateryPeek": "Ctrl+Alt+B opens BateryPeek",
            "Antes de que te vayas": "Before you go", "Conviene cargar: {lista}": "Worth charging: {lista}"})
 
-VERSION = "2.4.0"
+EN.update({"Hielo": "Ice", "Sakura": "Sakura", "Matrix": "Matrix", "Retro": "Retro", "Oro": "Gold", "Dual": "Dual",
+           "Atajos de estilo": "Style presets", "Gamer": "Gamer", "Minimal": "Minimal", "Elegante": "Elegant", "Sorpresa": "Surprise me",
+           "Mostrar solo el dispositivo más bajo": "Show only the lowest device"})
+
+VERSION = "2.5.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -1673,6 +1678,8 @@ class Pill(QWidget):
         """Elige el diseño (con nombre -> sin nombre -> compacto -> '+N') y la escala para que la pastilla
         entre en el grosor y en el largo libre de la barra."""
         items = self.items
+        if self.cfg.get("solo_bajo") and len(items) > 1:
+            items = [min(items, key=lambda d: 101 if d.level is None else d.level)]
         if info is None or info.rect is None:
             self.vertical = False
             modo = "compact" if self.compact else ("full" if self.show_labels else "short")
@@ -2524,6 +2531,59 @@ def paint_pill_bg(p, rect, radio, estilo):
                 p.drawRect(QRectF(x0, rect.bottom() - 2.5, x1 - x0, 2.5))
         return
     if estilo == "invisible":
+        return
+    if estilo in ("hielo", "sakura", "matrix", "retro", "oro", "dual"):
+        camino = QPainterPath()
+        camino.addRoundedRect(rect, radio, radio)
+        g = QLinearGradient(rect.topLeft(), rect.bottomRight())
+        borde = QPen(QColor(255, 255, 255, 50), 1)
+        pinturas = {"hielo": ("#3b6a9c", "#16304d", 235), "sakura": ("#3a1428", "#6b2146", 255),
+                    "matrix": ("#020a04", "#04200c", 255), "retro": ("#1d1304", "#2c1c06", 255),
+                    "oro": ("#2b2006", "#4a3608", 255), "dual": ("#07070d", "#07070d", 255)}
+        a, b, alfa = pinturas[estilo]
+        ca, cb = QColor(a), QColor(b)
+        ca.setAlpha(alfa)
+        cb.setAlpha(alfa)
+        g.setColorAt(0, ca)
+        g.setColorAt(1, cb)
+        if estilo == "retro":
+            borde = QPen(QColor("#ffb000"), 1.6)
+        elif estilo == "oro":
+            borde = QPen(QColor(255, 205, 80, int(170 + 80 * math.sin(t * 2.5))), 1.8)
+        elif estilo == "matrix":
+            borde = QPen(QColor(0, 255, 90, 110), 1)
+        elif estilo == "sakura":
+            borde = QPen(QColor("#ff8fb8"), 1.4)
+        elif estilo == "dual":
+            borde = QPen(QColor("#00e5ff") if math.sin(t * 3) > 0 else QColor("#ff2fb3"), 2)
+        p.setPen(borde)
+        p.setBrush(QBrush(g))
+        p.drawPath(camino)
+        p.save()
+        p.setClipPath(camino)
+        p.setPen(Qt.PenStyle.NoPen)
+        if estilo == "hielo":
+            x = rect.left() - 60 + (t * 0.4 % 1.0) * (rect.width() + 120)
+            p.fillRect(QRectF(x, rect.top(), 26, rect.height()), QColor(255, 255, 255, 70))
+        elif estilo == "sakura":
+            for n in range(8):
+                f = (t * 0.12 + n * 0.131) % 1.0
+                p.setBrush(QColor(255, 175, 205, 190))
+                p.drawEllipse(QRectF(rect.left() + (n * 61 + 18 * math.sin(t + n)) % rect.width(),
+                                     rect.top() - 4 + f * (rect.height() + 8), 4, 3))
+        elif estilo == "matrix":
+            for n in range(int(rect.width() // 12)):
+                f = (t * (0.5 + n % 4 * 0.2) + n * 0.37) % 1.0
+                p.setBrush(QColor(0, 255, 100, int(140 * (1 - f))))
+                p.drawRect(QRectF(rect.left() + n * 12 + 4, rect.top() + f * rect.height(), 3, 7))
+        elif estilo == "retro":
+            p.setBrush(QColor(0, 0, 0, 55))
+            for y in range(int(rect.top()), int(rect.bottom()), 3):
+                p.drawRect(QRectF(rect.left(), y, rect.width(), 1))
+        elif estilo == "oro":
+            x = rect.left() - 80 + (t * 0.35 % 1.0) * (rect.width() + 160)
+            p.fillRect(QRectF(x, rect.top(), 40, rect.height()), QColor(255, 215, 110, 55))
+        p.restore()
         return
     if estilo in ("galaxia", "arcoiris", "fuego", "cyber", "lima"):
         camino = QPainterPath()
@@ -4016,6 +4076,12 @@ class AppWindow(QWidget):
             self.estilo_btns[key] = b
             fila.addWidget(b, i // 4, i % 4)
         cl.addLayout(fila)
+        fila_p = QHBoxLayout()
+        for texto, accion in ((tr("Gamer"), "gamer"), (tr("Minimal"), "minimal"), (tr("Elegante"), "elegante"), (tr("Sorpresa"), "sorpresa")):
+            b = QPushButton(texto)
+            b.clicked.connect(lambda _c=False, a=accion: self._preset(a))
+            fila_p.addWidget(b)
+        cl.addLayout(fila_p)
         self.medida_sl = {}
         for key, texto, lo, hi, _base in MEDIDAS:
             fila_m = QHBoxLayout()
@@ -4029,6 +4095,10 @@ class AppWindow(QWidget):
             fila_m.addWidget(et)
             fila_m.addWidget(sl, 1)
             cl.addLayout(fila_m)
+        solo = QCheckBox(tr("Mostrar solo el dispositivo más bajo"))
+        solo.setChecked(bool(self.pill.cfg.get("solo_bajo", False)))
+        solo.toggled.connect(lambda v: (self._guardar("solo_bajo", bool(v)), self.pill.place(), self.pill.update()))
+        cl.addWidget(solo)
         nota = QLabel(tr("La pastilla nunca pasa el alto de tu barra de tareas."))
         nota.setObjectName("dim")
         cl.addWidget(nota)
@@ -4541,6 +4611,22 @@ class AppWindow(QWidget):
             self.upd_install.setEnabled(not u.busy)
 
     # ---- Premium
+    def _preset(self, nombre):
+        import random
+        if nombre == "sorpresa":
+            opciones = [k for k, _n in PILL_STYLES if self.pill.premium.active or k in GRATIS]
+            estilo, medidas = random.choice(opciones), {}
+        else:
+            estilo, medidas = {"gamer": ("cyber", {"pill_alto": 38, "pill_sep": 20, "pill_margen": 14, "pill_radio": 6}),
+                               "minimal": ("invisible", {"pill_alto": 34, "pill_sep": 18, "pill_margen": 8}),
+                               "elegante": ("oro", {"pill_alto": 38, "pill_sep": 30, "pill_margen": 18, "pill_radio": 19})}[nombre]
+            if estilo not in GRATIS and not self.pill.premium.active:
+                self._premium_click()
+                return
+        for key, v in medidas.items():
+            self.medida_sl[key].setValue(v)
+        self._set_estilo(estilo)
+
     def _guardar(self, key, value):
         self.pill.cfg[key] = value
         save_cfg(self.pill.cfg)
@@ -5083,7 +5169,7 @@ def main():
     bus.updated.connect(alerts.check)
 
     def animar_carga():
-        if pill.estilo() in ("neon", "aurora", "franja", "galaxia", "arcoiris", "fuego") or any(d.charging for d in pill.items):
+        if pill.estilo() in ("neon", "aurora", "franja", "galaxia", "arcoiris", "fuego", "hielo", "sakura", "matrix", "oro", "dual") or any(d.charging for d in pill.items):
             pill.update()
             if panel.isVisible():
                 panel.update()
