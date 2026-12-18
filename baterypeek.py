@@ -375,7 +375,24 @@ EN.update({"  ·  más bajo: {n} {p}%": "  ·  lowest: {n} {p}%", "Copia de segu
            "Copia cargada. Cerrá y volvé a abrir BateryPeek.": "Backup loaded. Close and reopen BateryPeek.",
            "Ese archivo no es una copia válida.": "That file is not a valid backup."})
 
-VERSION = "1.23.0"
+SECCIONES = {
+    "Mis dispositivos": ("Nombres, orden y avisos de cada uno.", "Names, order and alerts for each one.", True),
+    "Estilo de la pastilla": ("Cómo se ve y qué tamaño tiene en la barra.", "How it looks and how big it is.", False),
+    "Iconos y animaciones": ("Íconos, efectos, sonidos y colores de batería.", "Icons, effects, sounds and battery colors.", False),
+    "Pastilla en la barra de tareas": ("Dónde aparece y qué muestra.", "Where it sits and what it shows.", True),
+    "Idioma / Language": ("El idioma de toda la app.", "The language of the whole app.", False),
+    "Alertas de batería baja": ("A partir de qué porcentaje te avisa.", "At what percentage you get notified.", False),
+    "Actualizaciones": ("Buscar e instalar versiones nuevas.", "Check for and install new versions.", False),
+    "Colores y temas": ("Tu licencia Premium y el color de la app.", "Your Premium license and the app color.", False),
+    "Modo de pastilla": ("Una pastilla más chica, sin nombres.", "A smaller pill, without names.", False),
+    "Copia de seguridad": ("Guardá o recuperá tu configuración.", "Save or restore your settings.", False),
+}
+EN["Tocá una sección para abrirla. Los cambios se guardan solos."] = "Tap a section to open it. Changes are saved automatically."
+EN.update({es: en for es, en, _a in SECCIONES.values()})
+EN.update({"Batería alta": "Good battery", "Batería media": "Medium battery", "Cargalo pronto": "Charge it soon",
+           "Con batería": "On battery"})
+
+VERSION = "2.0.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -2651,16 +2668,23 @@ class CardsView(QWidget):
     def _off(d):
         return d.estado == "apagado"
 
+    ORB_H = 262
+
     def _fit(self):
         conn = [d for d in self.items if not self._off(d)]
         desc = [d for d in self.items if self._off(d)]
-        rows, y = [], self.PAD
+        rows, self._col, y = [], {}, self.PAD
+
+        def grilla(lista, y):
+            cols = max(1, min(len(lista), 3 if self.width() >= 620 else 2))
+            ancho = (self.width() - 2 * self.PAD) / cols
+            for n, d in enumerate(lista):
+                self._col[len(rows)] = (self.PAD + (n % cols) * ancho, ancho)
+                rows.append(("card", y + (n // cols) * self.ORB_H, self.ORB_H, d))
+            return y + ((len(lista) + cols - 1) // cols) * self.ORB_H
+
         if conn:
-            rows.append(("label", y, 20, tr("CONECTADOS")))
-            y += 26
-            for d in conn:
-                rows.append(("card", y, self.CARD_H, d))
-                y += self.CARD_H + self.GAP
+            y = grilla(conn, y + 8)
         elif not desc:
             rows.append(("empty", y, 80, None))
             y += 90
@@ -2668,9 +2692,7 @@ class CardsView(QWidget):
             rows.append(("toggle", y, 30, ("disc", tr("Desconectados ({n})").format(n=len(desc)), self.open_disc)))
             y += 34
             if self.open_disc:
-                for d in desc:
-                    rows.append(("card", y, self.CARD_H, d))
-                    y += self.CARD_H + self.GAP
+                y = grilla(desc, y)
         rows.append(("toggle", y, 30, ("help", tr("¿No aparece algún dispositivo?"), self.open_help)))
         y += 34
         if self.open_help:
@@ -2678,6 +2700,16 @@ class CardsView(QWidget):
             y += 116
         self._rows = rows
         self.setMinimumHeight(y + self.PAD)
+
+    def resizeEvent(self, e):
+        self._fit()
+        super().resizeEvent(e)
+
+    def _en(self, idx, x):
+        if idx not in self._col:
+            return True
+        x0, w = self._col[idx]
+        return x0 <= x < x0 + w
 
     def set_items(self, items):
         hv = self.history.version if self.history else 0
@@ -2689,8 +2721,8 @@ class CardsView(QWidget):
 
     # ---- clics: plegar / desplegar
     def _hit(self, pos):
-        for kind, y, h, data in self._rows:
-            if y <= pos.y() <= y + h:
+        for idx, (kind, y, h, data) in enumerate(self._rows):
+            if y <= pos.y() <= y + h and self._en(idx, pos.x()):
                 if kind == "card":
                     return ("dev", data.key or data.name)
                 if kind == "toggle":
@@ -2703,7 +2735,7 @@ class CardsView(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor if self._hit(e.position()) else Qt.CursorShape.ArrowCursor)
         h = -1
         for i, (kind, y, hh, _d) in enumerate(self._rows):
-            if kind == "card" and y <= e.position().y() <= y + hh:
+            if kind == "card" and y <= e.position().y() <= y + hh and self._en(i, e.position().x()):
                 h = i
         if h != self._hover:
             self._hover = h
@@ -2754,16 +2786,18 @@ class CardsView(QWidget):
                 p.drawText(QRectF(0, y, W, h), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
                            tr("No se encontró ningún dispositivo.\nEncendelo, o revisá la pestaña Ayuda."))
             elif kind == "card":
-                x = max(0.0, min(1.0, (time.time() - self._t_show - idx * 0.08) / 0.55))
+                x = max(0.0, min(1.0, (time.time() - self._t_show - idx * 0.12) / 0.8))
                 self._a = 1 - (1 - x) ** 3
-                r = QRectF(self.PAD, y, W - 2 * self.PAD, h)
+                rebote = 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2   # entra con rebote
                 h_ = self._lift.get(idx, 0.0)
-                h_ += ((1.0 if idx == self._hover else 0.0) - h_) * 0.3
+                h_ += ((1.0 if idx == self._hover else 0.0) - h_) * 0.25
                 self._lift[idx] = h_
-                r.adjust(3 * (1 - h_), 2 * (1 - h_), -3 * (1 - h_), -2 * (1 - h_))
+                x0, ancho = self._col.get(idx, (0, W))
                 p.save()
-                p.translate((1 - self._a) * W, 0)
-                self._paint_card(p, r, data, idx == self._hover)
+                p.translate(x0 + ancho / 2, y + h / 2)
+                esc = max(0.01, rebote) * (1 + 0.05 * h_)
+                p.scale(esc, esc)
+                self._paint_card(p, QRectF(-ancho / 2, -h / 2, ancho, h), data, idx == self._hover)
                 p.restore()
             elif kind == "toggle":
                 _k, text, abierto = data
@@ -2788,67 +2822,78 @@ class CardsView(QWidget):
 
     def _paint_card(self, p, r, d, hover=False):
         t = time.time()
-        pulso = 0.5 + 0.5 * math.sin(t * 4)
-        col = level_color(d.level)
-        p.setOpacity(1.0 if d.estado == "ok" else 0.55)
-        p.setBrush(QColor(38, 35, 52, 240) if hover else QColor(25, 24, 34, 235))
-        borde = QColor(OK) if d.charging else tint(120 if hover else 30)
-        if d.charging:
-            borde.setAlpha(int(90 + 140 * pulso))
-        p.setPen(QPen(borde, 1.6 if d.charging else 1))
-        p.drawRoundedRect(r, 22, 22)
+        col = QColor(OK) if d.charging else level_color(d.level)
+        p.setOpacity(1.0 if d.estado == "ok" else 0.45)
+        lado = min(178.0, r.width() - 26)
+        o = QRectF(-lado / 2, r.top() + 14, lado, lado)
 
-        ring = QRectF(r.left() + 14, r.center().y() - 28, 56, 56)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(255, 255, 255, 25), 5))
-        p.drawEllipse(ring)
-        if d.level is not None:
-            p.setPen(QPen(OK if d.charging else col, 5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawArc(ring, 90 * 16, int(-d.level * 3.6 * 16 * self._a))
-            if d.level <= 15 and not d.charging:
-                p.setPen(QPen(QColor(248, 113, 113, int(60 + 60 * math.sin(t * 5))), 10))
-                p.drawEllipse(ring)
-        if d.charging:   # destello que gira y rayito
-            p.setPen(QPen(QColor(255, 255, 255, 210), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawArc(ring, int(-t * 220 % 360) * 16, 34 * 16)
-        draw_kind_icon(p, d.kind, ring.adjusted(16, 16, -16, -16), CYAN)
-        if d.charging:
-            badge = QRectF(ring.right() - 14, ring.bottom() - 14, 19, 19)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(OK)
-            p.drawEllipse(badge)
-            p.setBrush(QColor("#0f0e15"))
-            p.drawPath(bolt_path(badge.adjusted(5, 3, -5, -3)))
+        if d.charging or (d.level is not None and d.level <= 15):   # ondas que se expanden
+            for n in range(2):
+                f = (t * 0.6 + n * 0.5) % 1.0
+                c = QColor(col)
+                c.setAlpha(int(120 * (1 - f)))
+                p.setPen(QPen(c, 2))
+                p.drawEllipse(o.adjusted(-14 * f, -14 * f, 14 * f, 14 * f))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(255, 255, 255, 20 if hover else 10))
+        p.drawEllipse(o)
 
-        p.setFont(self.f_pct)
-        p.setPen(col)
-        p.drawText(QRectF(r.right() - 100, r.top(), 70, r.height()),
-                   Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, level_text(d) if d.level is None else f"{round(d.level * self._a)}%")
-        p.setPen(DIM)
-        p.drawText(QRectF(r.right() - 24, r.top(), 12, r.height()), Qt.AlignmentFlag.AlignVCenter, "›")
+        if d.level is not None:   # líquido: el nivel de agua es la batería
+            circulo = QPainterPath()
+            circulo.addEllipse(o.adjusted(5, 5, -5, -5))
+            p.save()
+            p.setClipPath(circulo)
+            base = o.bottom() - lado * d.level / 100 * self._a
+            for fase, alfa, alto in ((0.0, 70, 7), (2.4, 120, 5)):
+                ola = QPainterPath()
+                ola.moveTo(o.left(), o.bottom())
+                for n in range(31):
+                    x = o.left() + lado * n / 30
+                    ola.lineTo(x, base + alto * math.sin(n / 30 * 7 + t * 2.4 + fase))
+                ola.lineTo(o.right(), o.bottom())
+                c = QColor(col)
+                c.setAlpha(alfa)
+                p.setBrush(c)
+                p.drawPath(ola)
+            if d.charging:   # burbujas
+                p.setBrush(QColor(255, 255, 255, 140))
+                for n in range(9):
+                    f = (t * (0.25 + n % 3 * 0.1) + n * 0.37) % 1.0
+                    bx = o.left() + lado * (0.18 + (n * 0.29) % 0.64)
+                    p.drawEllipse(QRectF(bx, o.bottom() - f * (o.bottom() - base), 4 + n % 3, 4 + n % 3))
+            p.restore()
 
-        tx, avail = ring.right() + 16, int(r.width() - 186)
-        p.setFont(self.f_name)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        c = QColor(col)
+        c.setAlpha(210 if hover else 120)
+        p.setPen(QPen(c, 2))
+        p.drawEllipse(o)
+        draw_kind_icon(p, d.kind, QRectF(-12, o.top() + 32, 24, 24), TEXT)
+        p.setFont(QFont("Segoe UI", 30, QFont.Weight.Light))
         p.setPen(TEXT)
-        p.drawText(QRectF(tx, r.top() + 19, avail, 22), Qt.AlignmentFlag.AlignVCenter,
-                   QFontMetrics(self.f_name).elidedText(d.name, Qt.TextElideMode.ElideRight, avail))
-        sub_, color = KIND_LABEL.get(d.kind, tr("Batería")), DIM
-        key = d.key or d.name
+        p.drawText(o.adjusted(0, 22, 0, 0), Qt.AlignmentFlag.AlignCenter,
+                   level_text(d) if d.level is None else f"{round(d.level * self._a)}%")
+
+        p.setFont(self.f_name)
+        ancho = int(r.width() - 12)
+        p.drawText(QRectF(r.left() + 6, o.bottom() + 16, ancho, 22), Qt.AlignmentFlag.AlignCenter,
+                   QFontMetrics(self.f_name).elidedText(d.name, Qt.TextElideMode.ElideRight, ancho))
+        key, texto, color = d.key or d.name, KIND_LABEL.get(d.kind, tr("Batería")), DIM
         if d.estado == "apagado":
-            sub_ = tr("Desconectado")
+            texto = tr("Desconectado")
         elif d.estado == "sin_respuesta":
-            sub_ = tr("Inactivo · último valor")
+            texto = tr("Inactivo · último valor")
         elif d.charging:
-            sub_, color = tr("⚡ Cargando"), OK
-            full = self.history.time_to_full(key) if self.history else None
-            if full:
-                sub_ += "  ·  " + tr("{t} para llenarse").format(t=fmt_remaining(full))
+            texto, color = tr("⚡ Cargando"), OK
         elif self.history and self.history.estimate(key):
-            sub_ = tr("{t} restantes").format(t=fmt_remaining(self.history.estimate(key)))
+            texto = tr("{t} restantes").format(t=fmt_remaining(self.history.estimate(key)))
+        elif d.level is not None and d.level <= 20:
+            texto, color = tr("Cargalo pronto"), col
         p.setFont(self.f_sub)
         p.setPen(color)
-        p.drawText(QRectF(tx, r.top() + 43, avail, 20), Qt.AlignmentFlag.AlignVCenter,
-                   QFontMetrics(self.f_sub).elidedText(sub_, Qt.TextElideMode.ElideRight, avail))
+        p.drawText(QRectF(r.left() + 6, o.bottom() + 40, ancho, 20), Qt.AlignmentFlag.AlignCenter,
+                   QFontMetrics(self.f_sub).elidedText(texto, Qt.TextElideMode.ElideRight, ancho))
         p.setOpacity(1.0)
 
     def showEvent(self, e):
@@ -2859,7 +2904,7 @@ class CardsView(QWidget):
         entrando = time.time() - self._t_show < 1.4
         bajo = any(d.level is not None and d.level <= 15 for d in self.items)
         hover = any(abs(v - (1.0 if i == self._hover else 0.0)) > 0.02 for i, v in self._lift.items())
-        if self.isVisible() and (hover or entrando or bajo or any(d.charging for d in self.items)):
+        if self.isVisible() and (self.items or hover or entrando or bajo or any(d.charging for d in self.items)):
             self.update()
 
 
@@ -3101,22 +3146,24 @@ class Fondo(QFrame):
         p.setClipPath(clip)
         p.setPen(Qt.PenStyle.NoPen)
         W, H, t = self.width(), self.height(), self.t
-        for i, col in enumerate((CYAN, QColor("#8b5cf6"), QColor("#22d3ee"))):
-            x = W * (0.5 + 0.42 * math.sin(t * (0.23 + i * 0.07) + i * 2.1))
-            y = H * (0.5 + 0.40 * math.cos(t * (0.19 + i * 0.05) + i * 1.3))
-            g = QRadialGradient(x, y, W * 0.55)
+        luz = QRadialGradient(W * (0.5 + 0.3 * math.sin(t * 0.3)), 0, W * 0.8)
+        c = QColor(CYAN)
+        c.setAlpha(38)
+        luz.setColorAt(0, c)
+        c.setAlpha(0)
+        luz.setColorAt(1, c)
+        p.setBrush(QBrush(luz))
+        p.drawRect(self.rect())
+        for i, col in enumerate((QColor("#8b5cf6"), QColor("#22d3ee"), QColor(CYAN))):
+            ola = QPainterPath()
+            ola.moveTo(0, H)
+            for n in range(41):
+                ola.lineTo(W * n / 40, H - 90 + i * 18 + 26 * math.sin(n / 40 * (4 + i) + t * (0.8 + i * 0.3)))
+            ola.lineTo(W, H)
             c = QColor(col)
-            c.setAlpha(42)
-            g.setColorAt(0, c)
-            c.setAlpha(0)
-            g.setColorAt(1, c)
-            p.setBrush(QBrush(g))
-            p.drawRect(self.rect())
-        for i in range(24):
-            y = H - ((t * (9 + i % 5 * 4) + i * 71) % H)
-            x = (i * 137) % W + 8 * math.sin(t + i)
-            p.setBrush(QColor(255, 255, 255, 22 + i % 4 * 10))
-            p.drawEllipse(QRectF(x, y, 2.5, 2.5))
+            c.setAlpha(22)
+            p.setBrush(c)
+            p.drawPath(ola)
 
 
 def clave_del_dueno():
@@ -3132,6 +3179,16 @@ def clave_del_dueno():
         except (OSError, ValueError):
             pass
     return None
+
+
+APP_QSS += r"""
+QFrame#shell { background: #08080c; border: 1px solid rgba(255,255,255,22); }
+QFrame#tabs { background: transparent; border-radius: 0; }
+QPushButton#tab, QPushButton#tab:hover { background: transparent; color: #77758a; font-size: 14px; }
+QPushButton#tab:checked { background: transparent; color: #ffffff; }
+#card { background: rgba(255,255,255,7); }
+#apptitle { font-size: 22px; font-weight: 300; }
+"""
 
 
 class PremiumDialog(QDialog):
@@ -3591,10 +3648,37 @@ class AppWindow(QWidget):
         l = QVBoxLayout(f)
         l.setContentsMargins(18, 16, 18, 16)
         l.setSpacing(12)
-        t = QLabel(title)
-        t.setObjectName("cardtitle")
-        l.addWidget(t)
-        return f, l
+        info = next(((es, ab) for k, (es, _en, ab) in SECCIONES.items() if tr(k) == title), None)
+        if info is None:
+            t = QLabel(title)
+            t.setObjectName("cardtitle")
+            l.addWidget(t)
+            return f, l
+        desc, abierta = info
+        l.setSpacing(6)
+        cab = QPushButton()
+        cab.setCheckable(True)
+        cab.setChecked(abierta)
+        cab.setCursor(Qt.CursorShape.PointingHandCursor)
+        cab.setStyleSheet("QPushButton, QPushButton:hover, QPushButton:checked { background: transparent; border: none;"
+                          " text-align: left; padding: 0; font-size: 15px; font-weight: 700; color: #e8f7fb; }")
+        ayuda = QLabel(tr(desc))
+        ayuda.setObjectName("dim")
+        ayuda.setWordWrap(True)
+        cuerpo = QWidget()
+        cl = QVBoxLayout(cuerpo)
+        cl.setContentsMargins(0, 10, 0, 0)
+        cl.setSpacing(12)
+
+        def abrir(on):
+            cab.setText(("▾   " if on else "▸   ") + title)
+            cuerpo.setVisible(on)
+
+        cab.toggled.connect(abrir)
+        for x in (cab, ayuda, cuerpo):
+            l.addWidget(x)
+        abrir(abierta)
+        return f, cl
 
     @staticmethod
     def _page_base(title, show_title=False):
@@ -3693,6 +3777,27 @@ class AppWindow(QWidget):
         an.finished.connect(lambda: w.setGraphicsEffect(None))
         an.start(QPropertyAnimation.DeletionPolicy.DeleteWhenStopped)
 
+    def _mover_linea(self, animar=True):
+        b = next((x for x in self.tab_buttons if x.isChecked()), None)
+        if b is None:
+            return
+        if not hasattr(self, "linea"):
+            self.linea = QFrame(b.parentWidget())
+            self.linea.setStyleSheet(f"background: {CYAN.name()}; border-radius: 1px;")
+            self.linea_anim = QPropertyAnimation(self.linea, b"geometry", self)
+            self.linea_anim.setDuration(420)
+            self.linea_anim.setEasingCurve(QEasingCurve.Type.OutBack)
+            self.linea.show()
+            animar = False
+        fin = QRect(b.x() + b.width() // 2 - 22, b.y() + b.height() - 3, 44, 3)
+        self.linea_anim.stop()
+        if animar:
+            self.linea_anim.setStartValue(self.linea.geometry())
+            self.linea_anim.setEndValue(fin)
+            self.linea_anim.start()
+        else:
+            self.linea.setGeometry(fin)
+
     def _on_nav(self, i):
         self.stack.setCurrentIndex(i)
         self._fade(self.stack.currentWidget())
@@ -3700,11 +3805,11 @@ class AppWindow(QWidget):
             b.setChecked(b.property("page") == (0 if i == 1 else i))
         self._refresh_history()
         self._sync_custom()
+        self._mover_linea()
 
     def _page_custom(self):
         w, l = self._page_base(tr("Personalizar"))
-        d = QLabel(tr("Cambiá el nombre, el orden y los avisos de cada dispositivo. "
-                   "Los cambios se aplican al instante."))
+        d = QLabel(tr("Tocá una sección para abrirla. Los cambios se guardan solos."))
         d.setWordWrap(True)
         d.setObjectName("dim")
         l.addWidget(d)
@@ -4529,6 +4634,7 @@ class AppWindow(QWidget):
 
     def showEvent(self, e):
         super().showEvent(e)
+        QTimer.singleShot(0, lambda: self._mover_linea(False))
         if self._animar():   # la ventana se abre con un fundido
             self.setWindowOpacity(0.0)
             self._open_anim = QPropertyAnimation(self, b"windowOpacity", self)
