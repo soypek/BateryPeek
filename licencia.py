@@ -13,6 +13,7 @@ import base64
 import hashlib
 import json
 import time
+import uuid
 
 # La completa herramientas/crear_claves.py (pega aca tu clave publica).
 PUBLIC_KEY_HEX = "cb0b7520f9d65bee3befe35f7167b309473e41ce706ea2e8b23041c56ed0fbac"
@@ -100,6 +101,56 @@ def ed25519_verify(public, msg, sig):
         return False
 
 
+def _compress(pt):
+    z = pow(pt[2], _P - 2, _P)
+    x, y = pt[0] * z % _P, pt[1] * z % _P
+    return (y | ((x & 1) << 255)).to_bytes(32, "little")
+
+
+def _expandir(seed):
+    h = hashlib.sha512(seed).digest()
+    a = int.from_bytes(h[:32], "little") & ((1 << 254) - 8) | (1 << 254)
+    return a, h[32:]
+
+
+def publica_de(seed):
+    return _compress(_mul(_expandir(seed)[0], _G))
+
+
+def firmar(seed, msg):
+    a, prefijo = _expandir(seed)
+    A = publica_de(seed)
+    r = int.from_bytes(hashlib.sha512(prefijo + msg).digest(), "little") % _Q
+    R = _compress(_mul(r, _G))
+    k = int.from_bytes(hashlib.sha512(R + A + msg).digest(), "little") % _Q
+    return R + ((r + k * a) % _Q).to_bytes(32, "little")
+
+
+# ---------------------------------------------------------------- código de esta PC
+
+def pc_id():
+    """Código corto y estable de esta PC (cambia si se reinstala Windows)."""
+    base = ""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography", 0,
+                            winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as k:
+            base = winreg.QueryValueEx(k, "MachineGuid")[0]
+    except Exception:
+        base = str(uuid.getnode())
+    h = hashlib.sha256(("BateryPeek:" + base).encode()).hexdigest()[:12].upper()
+    return "-".join(h[i:i + 4] for i in range(0, 12, 4))
+
+
+def crear_clave(seed, nombre, pc, dias=None):
+    datos = {"p": "premium", "n": nombre, "pc": pc.strip().upper(), "id": uuid.uuid4().hex[:8]}
+    if dias:
+        datos["x"] = int(time.time()) + int(dias) * 86400
+    msg = json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip("=")
+    return f"{PREFIX}{b64(msg)}.{b64(firmar(seed, msg))}"
+
+
 # ---------------------------------------------------------------- claves
 
 def configured():
@@ -113,7 +164,7 @@ def _b64d(s):
 
 def check(key, now=None):
     """Devuelve (ok, info_o_motivo). info = {'nombre': ..., 'vence': unix o None}.
-    motivo: 'sin_config' | 'formato' | 'firma' | 'vencida'."""
+    motivo: 'sin_config' | 'formato' | 'firma' | 'otra_pc' | 'vencida'."""
     if not configured():
         return False, "sin_config"
     try:
@@ -133,8 +184,11 @@ def check(key, now=None):
         exp = d.get("x")
         exp = int(exp) if exp else None
         name = str(d.get("n") or "")
+        pc = str(d.get("pc") or "")
     except Exception:
         return False, "formato"
+    if pc and pc != pc_id():
+        return False, "otra_pc"
     if exp is not None and (now if now is not None else time.time()) > exp:
         return False, "vencida"
     return True, {"nombre": name, "vence": exp}
