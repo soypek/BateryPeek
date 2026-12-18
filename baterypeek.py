@@ -397,7 +397,10 @@ EN["Todo a la vista. Los cambios se guardan solos."] = "Everything in sight. Cha
 
 EN.update({"Galaxia": "Galaxy", "Arcoíris": "Rainbow", "Fuego": "Fire", "Cyber": "Cyber", "Lima": "Lime"})
 
-VERSION = "2.2.0"
+EN.update({"Silenciar 1 h": "Mute 1 h", "Silenciado": "Muted", "Copiar resumen": "Copy summary", "Copiado": "Copied",
+           "Exportar historial (CSV)": "Export history (CSV)", "Últimas 24 h": "Last 24 h", "Juntando datos…": "Collecting data…"})
+
+VERSION = "2.3.0"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
@@ -2162,6 +2165,27 @@ class Pill(QWidget):
             self._press = e.globalPosition().toPoint()
             self._moved = False
             self._drag = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            self._anim.stop()
+            self._info_drag = self.taskbar_info()   # se consulta una sola vez: hacerlo en cada movimiento traba
+
+    def _deslizar(self):
+        """Sigue al mouse con un poco de inercia, a ~120 cuadros por segundo."""
+        ahora = time.perf_counter()
+        k = 1 - math.exp(-(ahora - self._t_suave) * 22)
+        self._t_suave = ahora
+        self._fx += (self._meta.x() - self._fx) * k
+        self._fy += (self._meta.y() - self._fy) * k
+        self.move(round(self._fx), round(self._fy))
+
+    def _ir_a(self, punto):
+        if not hasattr(self, "_suave"):
+            self._suave = QTimer(self)
+            self._suave.setTimerType(Qt.TimerType.PreciseTimer)
+            self._suave.timeout.connect(self._deslizar)
+        self._meta = punto
+        if not self._suave.isActive():
+            self._fx, self._fy, self._t_suave = float(self.x()), float(self.y()), time.perf_counter()
+            self._suave.start(8)
 
     def mouseMoveEvent(self, e):
         if self._drag is None or not (e.buttons() & Qt.MouseButton.LeftButton):
@@ -2171,19 +2195,22 @@ class Pill(QWidget):
             self._moved = True
             self.setWindowOpacity(0.8)   # se nota que se está moviendo
         pos = gp - self._drag
-        info = self.taskbar_info()
+        info = self._info_drag
         if info is None or info.rect is None:
-            self.move(pos)
+            self._ir_a(pos)
             self._free_moved = True
             return
         vertical, ini, _fin, limite, _g = self._eje(info, completo=True)
         largo = self.height() if vertical else self.width()
         a = pos.y() if vertical else pos.x()
         a = max(ini + 2, min(a, limite - largo))   # por toda la barra (también por arriba de las apps), sin pasar a la bandeja
-        self.move(self.x(), a) if vertical else self.move(a, self.y())
+        self._ir_a(QPoint(self.x(), a) if vertical else QPoint(a, self.y()))
 
     def mouseReleaseEvent(self, e):
         self.setWindowOpacity(1.0)
+        if hasattr(self, "_suave") and self._suave.isActive():
+            self._suave.stop()
+            self.move(self._meta)
         if self._drag is not None and self._moved:
             self._drag = None
             self._soltar()
@@ -2231,6 +2258,8 @@ class Pill(QWidget):
             self._anim.stop()
             self._anim.setStartValue(antes)
             self._anim.setEndValue(despues)
+            self._anim.setDuration(450)
+            self._anim.setEasingCurve(QEasingCurve.Type.OutBack)
             self._anim.start()
 
     def contextMenuEvent(self, e):
@@ -2373,6 +2402,7 @@ class AlertManager:
         self._fired = {}  # nombre -> umbrales ya avisados
         self._chg = {}    # nombre -> (cargando, ya avisó carga completa)
         self._prev80 = {}  # nombre -> nivel anterior mientras cargaba
+        self.mudo_hasta = 0.0
 
     @property
     def enabled(self):
@@ -2405,6 +2435,8 @@ class AlertManager:
         return self.prefs.alias(name) if self.prefs is not None else name
 
     def check(self, items):
+        if time.time() < self.mudo_hasta:
+            return
         if not self.enabled:
             return
         for d in items:
@@ -2720,7 +2752,7 @@ class CardsView(QWidget):
     def _off(d):
         return d.estado == "apagado"
 
-    ORB_H = 100
+    ORB_H = 186
 
     def _fit(self):
         conn = [d for d in self.items if not self._off(d)]
@@ -2728,7 +2760,7 @@ class CardsView(QWidget):
         rows, self._col, y = [], {}, self.PAD
 
         def grilla(lista, y):
-            cols = 1
+            cols = max(1, min(len(lista), max(2, self.width() // 330)))
             ancho = (self.width() - 2 * self.PAD) / cols
             for n, d in enumerate(lista):
                 self._col[len(rows)] = (self.PAD + (n % cols) * ancho, ancho)
@@ -2847,7 +2879,7 @@ class CardsView(QWidget):
                 x0, ancho = self._col.get(idx, (0, W))
                 p.save()
                 p.translate(x0 + ancho / 2, y + h / 2)
-                esc = max(0.01, rebote) * (1 + 0.012 * h_)
+                esc = max(0.01, rebote) * (1 + 0.02 * h_)
                 p.scale(esc, esc)
                 self._paint_card(p, QRectF(-ancho / 2, -h / 2, ancho, h), data, idx == self._hover)
                 p.restore()
@@ -2876,56 +2908,88 @@ class CardsView(QWidget):
         t = time.time()
         col = QColor(OK) if d.charging else level_color(d.level)
         p.setOpacity(1.0 if d.estado == "ok" else 0.45)
-        r = r.adjusted(2, 6, -2, -6)
-        forma = QPainterPath()
-        forma.addRoundedRect(r, 14, 14)
-        p.fillPath(forma, QColor(255, 255, 255, 20 if hover else 11))
-        if d.level is not None:   # la fila entera es la batería
-            ancho = r.width() * d.level / 100 * self._a
-            p.save()
-            p.setClipPath(forma, Qt.ClipOperation.IntersectClip)
-            g = QLinearGradient(r.left(), 0, r.left() + max(1.0, ancho), 0)
-            c = QColor(col)
-            c.setAlpha(18)
-            g.setColorAt(0, c)
-            c.setAlpha(110)
-            g.setColorAt(1, c)
-            p.fillRect(QRectF(r.left(), r.top(), ancho, r.height()), QBrush(g))
-            p.fillRect(QRectF(r.left() + ancho - 3, r.top(), 3, r.height()), col)
-            if d.charging:   # franjas de energía que avanzan
-                p.setClipRect(QRectF(r.left(), r.top(), ancho, r.height()), Qt.ClipOperation.IntersectClip)
-                p.setPen(QPen(QColor(255, 255, 255, 38), 9))
-                x = r.left() - r.height() + (t * 45) % 34
-                while x < r.left() + ancho:
-                    p.drawLine(int(x), int(r.bottom() + 4), int(x + r.height()), int(r.top() - 4))
-                    x += 34
-            p.restore()
-        draw_kind_icon(p, d.kind, QRectF(r.left() + 22, r.center().y() - 14, 28, 28), TEXT)
+        r = r.adjusted(6, 6, -6, -6)
+        p.setBrush(QColor(255, 255, 255, 18 if hover else 9))
+        borde = QColor(col)
+        borde.setAlpha(150 if hover else int(60 + 60 * math.sin(t * 4)) if d.charging else 0)
+        p.setPen(QPen(borde, 1.4))
+        p.drawRoundedRect(r, 16, 16)
+        x, y, w = r.left() + 18, r.top() + 16, r.width() - 36
 
-        tx, ancho_t = r.left() + 72, int(r.width() - 220)
-        key, texto, color = d.key or d.name, KIND_LABEL.get(d.kind, tr("Batería")), DIM
+        chip = QRectF(x, y, 40, 40)
+        fondo = QColor(col)
+        fondo.setAlpha(int(45 + 30 * math.sin(t * 4)) if d.charging else 38)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(fondo)
+        p.drawRoundedRect(chip, 12, 12)
+        draw_kind_icon(p, d.kind, chip.adjusted(9, 9, -9, -9), col)
+
+        key = d.key or d.name
+        texto, color = KIND_LABEL.get(d.kind, tr("Batería")), DIM
         if d.estado == "apagado":
             texto = tr("Desconectado")
         elif d.estado == "sin_respuesta":
             texto = tr("Inactivo · último valor")
         elif d.charging:
-            texto, color = tr("⚡ Cargando"), TEXT
+            texto, color = tr("⚡ Cargando"), col
         elif self.history and self.history.estimate(key):
             texto = tr("{t} restantes").format(t=fmt_remaining(self.history.estimate(key)))
         elif d.level is not None and d.level <= 20:
             texto, color = tr("Cargalo pronto"), col
+        ancho_t = int(w - 150)
         p.setFont(self.f_name)
         p.setPen(TEXT)
-        p.drawText(QRectF(tx, r.center().y() - 23, ancho_t, 23), Qt.AlignmentFlag.AlignVCenter,
+        p.drawText(QRectF(x + 52, y, ancho_t, 21), Qt.AlignmentFlag.AlignVCenter,
                    QFontMetrics(self.f_name).elidedText(d.name, Qt.TextElideMode.ElideRight, ancho_t))
         p.setFont(self.f_sub)
         p.setPen(color)
-        p.drawText(QRectF(tx, r.center().y() + 2, ancho_t, 20), Qt.AlignmentFlag.AlignVCenter, texto)
-        p.setFont(QFont("Segoe UI", 28, QFont.Weight.Light))
-        p.setPen(TEXT)
-        p.drawText(QRectF(r.right() - 160, r.top(), 138, r.height()),
-                   Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
+        p.drawText(QRectF(x + 52, y + 21, ancho_t, 19), Qt.AlignmentFlag.AlignVCenter, texto)
+        p.setFont(QFont("Segoe UI", 24, QFont.Weight.DemiBold))
+        p.setPen(col)
+        p.drawText(QRectF(x, y - 2, w, 44), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
                    level_text(d) if d.level is None else f"{round(d.level * self._a)}%")
+
+        # batería por segmentos
+        llenos = 0 if d.level is None else d.level / 5 * self._a
+        sw = (w - 19 * 3) / 20
+        p.setPen(Qt.PenStyle.NoPen)
+        for n in range(20):
+            c = QColor(col) if n < llenos else QColor(255, 255, 255, 22)
+            if d.charging and n < llenos:
+                c.setAlpha(int(150 + 105 * math.sin(t * 6 - n * 0.55)))
+            p.setBrush(c)
+            p.drawRoundedRect(QRectF(x + n * (sw + 3), y + 52, sw, 12), 2, 2)
+
+        # mini gráfico de las últimas 24 horas
+        g = QRectF(x, y + 80, w, 56)
+        pts = self.history.series(key, 24) if self.history else []
+        pts = [q for q in pts if q[0] >= t - 86400]
+        p.setFont(self.f_sub)
+        if len(pts) > 1 and pts[-1][0] > pts[0][0]:
+            t0, span = pts[0][0], pts[-1][0] - pts[0][0]
+            xy = [(g.left() + g.width() * (q[0] - t0) / span * self._a, g.bottom() - g.height() * q[1] / 100) for q in pts]
+            linea = QPainterPath()
+            linea.moveTo(*xy[0])
+            for px, py in xy[1:]:
+                linea.lineTo(px, py)
+            area = QPainterPath(linea)
+            area.lineTo(xy[-1][0], g.bottom())
+            area.lineTo(xy[0][0], g.bottom())
+            sombra = QColor(col)
+            sombra.setAlpha(35)
+            p.fillPath(area, sombra)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(col, 2))
+            p.drawPath(linea)
+            latido = 3 + 1.5 * math.sin(t * 4)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(col)
+            p.drawEllipse(QRectF(xy[-1][0] - latido, xy[-1][1] - latido, latido * 2, latido * 2))
+        else:
+            p.setPen(DIM)
+            p.drawText(g, Qt.AlignmentFlag.AlignCenter, tr("Juntando datos…"))
+        p.setPen(DIM)
+        p.drawText(QRectF(x, r.bottom() - 24, w, 18), Qt.AlignmentFlag.AlignVCenter, tr("Últimas 24 h"))
         p.setOpacity(1.0)
 
     def showEvent(self, e):
@@ -3717,6 +3781,12 @@ class AppWindow(QWidget):
         self.foot_upd.setCursor(Qt.CursorShape.PointingHandCursor)
         self.foot_upd.clicked.connect(lambda _c=False: self.upd_install.click() if self.updater.info
                                       else self.updater.check(manual=True))
+        self.foot_mudo = QPushButton(tr("Silenciar 1 h"))
+        self.foot_mudo.clicked.connect(lambda _c=False: self._silenciar())
+        copiar_r = QPushButton(tr("Copiar resumen"))
+        copiar_r.clicked.connect(lambda _c=False: self._copiar_resumen(copiar_r))
+        for b in (self.foot_mudo, copiar_r):
+            foot.addWidget(b)
         foot.addWidget(self.foot_upd)
         foot.addWidget(QSizeGrip(self))
         self._sync_update()
@@ -3820,6 +3890,9 @@ class AppWindow(QWidget):
         self.hist_stats = QLabel("")
         self.hist_stats.setObjectName("dim")
         l.addWidget(self.hist_stats)
+        exportar = QPushButton(tr("Exportar historial (CSV)"))
+        exportar.clicked.connect(lambda _c=False: self._exportar_csv())
+        l.addWidget(exportar)
 
         foot = QHBoxLayout()
         note = QLabel(tr("El historial se guarda en esta PC (últimos 14 días). En verde: mientras cargaba."))
@@ -4422,6 +4495,31 @@ class AppWindow(QWidget):
             self.upd_install.setEnabled(not u.busy)
 
     # ---- Premium
+    def _silenciar(self):
+        activo = time.time() < self.alerts.mudo_hasta
+        self.alerts.mudo_hasta = 0.0 if activo else time.time() + 3600
+        self.foot_mudo.setText(tr("Silenciar 1 h") if activo else tr("Silenciado"))
+        if not activo:
+            QTimer.singleShot(3600_000, lambda: self.foot_mudo.setText(tr("Silenciar 1 h")))
+
+    def _copiar_resumen(self, boton):
+        lineas = [f"{d.name}: {level_text(d)}" + (" ⚡" if d.charging else "") for d in self.prefs.view(self._items)]
+        QApplication.clipboard().setText("\n".join(lineas))
+        boton.setText(tr("Copiado"))
+        QTimer.singleShot(1500, lambda: boton.setText(tr("Copiar resumen")))
+
+    def _exportar_csv(self):
+        name = self.hist_dev.currentData()
+        if not name:
+            return
+        ruta = QFileDialog.getSaveFileName(self, APP_NAME, "historial.csv", "CSV (*.csv)")[0]
+        if not ruta:
+            return
+        with open(ruta, "w", encoding="utf-8-sig") as fh:
+            fh.write("fecha;nivel;cargando\n")
+            for q in self.history.series(name, 24 * 365):
+                fh.write(f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(q[0]))};{q[1]};{int(bool(q[2]))}\n")
+
     def _dos_columnas(self):
         for i in range(self.stack.count()):
             pagina = self.stack.widget(i)
