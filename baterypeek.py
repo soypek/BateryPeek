@@ -451,7 +451,7 @@ EN.update({"Conseguir Premium": "Get Premium", "Sos Premium": "You're Premium",
            "Buscar actualización": "Check for updates",
            "Ayuda": "Help"})
 
-VERSION = "3.0.0"
+VERSION = "3.0.1"
 REFRESH_MS = 1_000      # cada cuánto se actualiza la pastilla
 BT_EVERY_S = 15         # cada cuánto se vuelve a preguntar a Windows por el Bluetooth
 STALE_AFTER_S = 30      # sin respuesta desde hace más que esto: se muestra atenuado como "inactivo"
